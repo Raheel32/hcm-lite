@@ -3,7 +3,7 @@ from app.models.user import Role
 SETUP = {
     "company_name": "Test Co",
     "admin_email": "admin@test.com",
-    "admin_password": "Admin12345",
+    "admin_password": "Strong-Passphrase-2026",
 }
 
 
@@ -29,7 +29,7 @@ def test_setup_rejects_short_password(client):
 
 def test_setup_admin_can_log_in(client):
     client.post("/setup", json=SETUP)
-    r = login(client, "admin@test.com", "Admin12345")
+    r = login(client, "admin@test.com", "Strong-Passphrase-2026")
     assert r.status_code == 200
     assert r.json()["role"] == "admin"
 
@@ -83,38 +83,38 @@ def test_temporary_password_flow(client, make_user):
 
     r = client.post(
         "/auth/change-password",
-        json={"current_password": "Temp12345", "new_password": "BrandNew123"},
+        json={"current_password": "Temp12345", "new_password": "Brand-New-Passphrase-77"},
         headers=bearer(first["access_token"]),
     )
     assert r.status_code == 200
 
     assert login(client, "new@test.com", "Temp12345").status_code == 401
-    again = login(client, "new@test.com", "BrandNew123").json()
+    again = login(client, "new@test.com", "Brand-New-Passphrase-77").json()
     assert again["must_change_password"] is False
 
 
 def test_change_password_rules(client, make_user):
-    make_user(email="emp@test.com", password="Password123")
-    token = login(client, "emp@test.com", "Password123").json()["access_token"]
+    make_user(email="emp@test.com", password="Current-Pass-Phrase-88")
+    token = login(client, "emp@test.com", "Current-Pass-Phrase-88").json()["access_token"]
     h = bearer(token)
 
     wrong_current = client.post(
         "/auth/change-password",
-        json={"current_password": "Nope12345", "new_password": "NewPass123"},
+        json={"current_password": "Nope12345", "new_password": "A-different-passphrase-9"},
         headers=h,
     )
     assert wrong_current.status_code == 400
 
     same = client.post(
         "/auth/change-password",
-        json={"current_password": "Password123", "new_password": "Password123"},
+        json={"current_password": "Current-Pass-Phrase-88", "new_password": "Current-Pass-Phrase-88"},
         headers=h,
     )
     assert same.status_code == 400
 
     too_short = client.post(
         "/auth/change-password",
-        json={"current_password": "Password123", "new_password": "short"},
+        json={"current_password": "Current-Pass-Phrase-88", "new_password": "short"},
         headers=h,
     )
     assert too_short.status_code == 422

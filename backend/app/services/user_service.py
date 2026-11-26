@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.core.security import generate_temp_password, hash_password
 from app.models.user import Role, User
 from app.services import audit_service as audit
+from app.services import session_service
 
 
 class EmailTaken(Exception):
@@ -89,6 +90,8 @@ def set_active(db: Session, user_id: int, active: bool) -> User:
             before={"is_active": user.is_active}, after={"is_active": active},
         )
     user.is_active = active
+    if not active:
+        session_service.revoke_sessions(db, user.id)  # old tokens must not come back to life if the login is re-enabled
     db.commit()
     db.refresh(user)
     return user
@@ -99,6 +102,7 @@ def reset_password(db: Session, user_id: int) -> tuple[User, str]:
     temp_password = generate_temp_password()
     user.password_hash = hash_password(temp_password)
     user.must_change_password = True
+    session_service.revoke_sessions(db, user.id)  # whoever was signed in with the old password is signed out
     audit.record(
         db, "user.reset_password", "user", user.id, f"Reset the password of {user.email}",
         after={"must_change_password": True},  # the new password itself is never stored

@@ -1,39 +1,59 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 
-import secrets
-import bcrypt
 import jwt
 
 from app.config import settings
+from app.core.passwords import hash_password, verify_password  # noqa: F401  (re-exported: other code imports them from here)
 
 ALGORITHM = "HS256"
+ALLOWED_ALGORITHMS = [ALGORITHM]  # decoding accepts exactly this one, so "none" or a swapped algorithm is refused
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
+ISSUER = "hcm-lite"
+AUDIENCE = "hcm-lite-api"
+TOKEN_TYPE = "access"
+REQUIRED_CLAIMS = ["exp", "iat", "iss", "aud", "sub", "typ", "ver", "jti"]
 
 
-def hash_password(password: str) -> str:
-    """Turn a plain password into a one-way hash for the database."""
-    hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
-    return hashed.decode("utf-8")
+def create_access_token(user_id: int, role: str, token_version: int = 0) -> str:
+    """Create a signed login token that expires after 60 minutes.
 
-
-def verify_password(password: str, password_hash: str) -> bool:
-    """Check a login attempt against the stored hash."""
-    return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
-
-
-def create_access_token(user_id: int, role: str) -> str:
-    """Create a signed login token that expires after 60 minutes."""
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": str(user_id), "role": role, "exp": expire}
+    token_version is the user's current session number: changing or resetting a password raises it,
+    which makes every token issued earlier stop working.
+    """
+    now = datetime.now(timezone.utc)
+    payload = {
+        "iss": ISSUER,
+        "aud": AUDIENCE,
+        "sub": str(user_id),
+        "role": role,  # for information only: the server always reads the real role from the database
+        "typ": TOKEN_TYPE,
+        "ver": token_version,
+        "jti": secrets.token_hex(8),
+        "iat": now,
+        "exp": now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
 def decode_access_token(token: str):
-    """Return the token's data, or None if it is fake, expired, or tampered with."""
+    """Return the token's data, or None if it is fake, expired, tampered with, or not an access token for this app."""
     try:
-        return jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=ALLOWED_ALGORITHMS,
+            audience=AUDIENCE,
+            issuer=ISSUER,
+            leeway=5,  # seconds of allowed clock difference
+            options={"require": REQUIRED_CLAIMS},
+        )
     except jwt.PyJWTError:
         return None
+    if payload.get("typ") != TOKEN_TYPE or not isinstance(payload.get("ver"), int):
+        return None
+    return payload
+
 
 # No look-alike characters (0/O, 1/l/I) so the password is easy to read out loud
 _TEMP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"

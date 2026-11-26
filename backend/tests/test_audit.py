@@ -12,7 +12,7 @@ from app.models.leave_config import LeaveType
 from app.models.org import Department, Designation
 from app.models.user import Role
 
-SETUP = {"company_name": "Test Co", "admin_email": "admin@test.com", "admin_password": "Admin12345"}
+SETUP = {"company_name": "Test Co", "admin_email": "admin@test.com", "admin_password": "Strong-Passphrase-2026"}
 JOINED = (date.today() - timedelta(days=100)).isoformat()
 
 
@@ -153,7 +153,7 @@ def test_the_audit_log_cannot_be_changed(client, admin, db_session):
 
 def test_first_run_setup_is_audited(client):
     assert client.post("/setup", json=SETUP).status_code == 201
-    token = client.post("/auth/login", json={"email": "admin@test.com", "password": "Admin12345"}).json()["access_token"]
+    token = client.post("/auth/login", json={"email": "admin@test.com", "password": "Strong-Passphrase-2026"}).json()["access_token"]
     admin = bearer(token)
 
     items = entries(client, admin)["items"]
@@ -165,7 +165,7 @@ def test_first_run_setup_is_audited(client):
     assert entry["actor"]["role"] == "admin"
     assert entry["before"] is None
     assert entry["after"] == {"company": "Test Co", "admin_email": "admin@test.com"}
-    assert "Admin12345" not in json.dumps(entry)
+    assert "Strong-Passphrase-2026" not in json.dumps(entry)
 
     assert client.post("/setup", json=SETUP).status_code == 409  # refused, so nothing new is logged
     assert entries(client, admin)["total"] == 1
@@ -273,9 +273,10 @@ def test_the_employee_lifecycle_is_logged(client, hr, admin, org):
     token = client.post("/auth/login", json={"email": "emp1@test.com", "password": temp}).json()["access_token"]
     mine = bearer(token)
     change = client.post(
-        "/auth/change-password", json={"current_password": temp, "new_password": "BrandNew123"}, headers=mine
+        "/auth/change-password", json={"current_password": temp, "new_password": "Brand-New-Passphrase-77"}, headers=mine
     )
     assert change.status_code == 200
+    mine = bearer(change.json()["access_token"])   # the old token ended with the old password
 
     update = employee_update(emp, full_name="Ali Raza", basic_salary=60000)
     assert client.put(f"/employees/{emp['id']}", json=update, headers=hr).status_code == 200
@@ -320,7 +321,7 @@ def test_the_employee_lifecycle_is_logged(client, hr, admin, org):
     everything = entries(client, admin)
     assert everything["total"] == 6
     text = json.dumps(everything)
-    assert temp not in text and "BrandNew123" not in text and "$2b$" not in text
+    assert temp not in text and "Brand-New-Passphrase-77" not in text and "$2b$" not in text
 
 
 def test_a_failed_registration_leaves_no_entry(client, hr, admin, org):

@@ -9,6 +9,7 @@ from app.models.user import Role, User
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate
 from app.services import user_service
 from app.services import audit_service as audit
+from app.services import session_service
 
 EMPLOYEE_FIELDS = (
     "employee_code", "full_name", "phone", "address", "gender", "department_id",
@@ -201,6 +202,7 @@ def exit_employee(db: Session, employee_id: int, exit_date: date) -> Employee:
     employee.status = EmployeeStatus.exited
     employee.exit_date = exit_date
     employee.user.is_active = False  # the login stops working immediately
+    session_service.revoke_sessions(db, employee.user_id)
     audit.record(
         db, "employee.exit", "employee", employee.id,
         f"Marked {employee.full_name} ({employee.employee_code}) as exited on {exit_date.isoformat()}",

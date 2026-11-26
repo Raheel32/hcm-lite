@@ -4,7 +4,7 @@ from app.models.user import Role
 SETUP = {
     "company_name": "Test Co",
     "admin_email": "admin@test.com",
-    "admin_password": "Admin12345",
+    "admin_password": "Strong-Passphrase-2026",
 }
 
 VALID_UPDATE = {
@@ -25,7 +25,7 @@ def auth(user):
 def admin_headers(client):
     client.post("/setup", json=SETUP)
     token = client.post(
-        "/auth/login", json={"email": "admin@test.com", "password": "Admin12345"}
+        "/auth/login", json={"email": "admin@test.com", "password": "Strong-Passphrase-2026"}
     ).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 

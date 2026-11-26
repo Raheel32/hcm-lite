@@ -70,6 +70,8 @@ def test_new_hr_can_log_in_with_temp_password_and_must_change_it(client, admin):
         headers=bearer(token),
     )
     assert r.status_code == 200
+    assert client.get("/settings", headers=bearer(token)).status_code == 401   # the old token is over
+    token = r.json()["access_token"]                                           # the response carries a fresh one
 
     # Now normal routes work (HR can view settings, but there is no company yet -> 409, not 403)
     assert client.get("/settings", headers=bearer(token)).status_code in (200, 409)

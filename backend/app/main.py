@@ -4,10 +4,11 @@ from fastapi import FastAPI, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.database import get_db, Base, engine
+from app.database import get_db, Base, engine, SessionLocal
 import app.models  # noqa: F401
 from app.routes import setup, auth, settings
 from app.routes.org import departments_router, designations_router
+from app.services import setup_service
 from app.routes.leave_config import leave_types_router, holidays_router
 from app.routes import setup, auth, settings, users, employees, attendance, corrections, leave, payroll, audit, comms, dashboard, ai
 
@@ -17,6 +18,8 @@ from app.routes import setup, auth, settings, users, employees, attendance, corr
 async def lifespan(app: FastAPI):
     # Runs once when the server starts (not when the file is imported)
     Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        setup_service.check_startup_safety(db)  # production must not start open to a first-come Admin takeover
     yield
 
 

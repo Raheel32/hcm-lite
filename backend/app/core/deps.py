@@ -3,6 +3,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.models.user import User, Role
+from app.services import session_service
 from app.core.security import decode_access_token
 from app.database import get_db
 
@@ -34,6 +35,8 @@ def get_token_user(
     user = db.get(User, user_id)
     if user is None or not user.is_active:
         raise _unauthorized("User not found or deactivated")
+    if payload["ver"] != session_service.current_version(db, user.id):
+        raise _unauthorized("Your session has ended. Please sign in again.")  # password changed or reset, or login ended
     # Remember who is calling on this request's database session, so the audit log knows the actor
     db.info["actor"] = {"id": user.id, "email": user.email, "role": user.role.value}
     return user

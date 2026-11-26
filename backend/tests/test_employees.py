@@ -83,7 +83,8 @@ def employee_token(client, email, temp, new="MyOwnPass123"):
         headers=bearer(token),
     )
     assert r.status_code == 200
-    return token
+    assert client.get("/auth/me", headers=bearer(token)).status_code == 401  # the old token ended with the old password
+    return r.json()["access_token"]
 
 
 # ---------- Registration ----------
