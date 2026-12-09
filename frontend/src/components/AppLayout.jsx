@@ -1,60 +1,99 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { NAV, ROLE_LABEL } from "./nav.js";
+import { Icon, Logo } from "./ui.jsx";
+import { NAV, ROLE_CHIP, ROLE_LABEL } from "./nav.js";
 
-// One layout for all three roles: only the sidebar items change.
+// One layout for all three roles: only the sidebar sections change.
 export default function AppLayout() {
   const { user, logout } = useAuth();
-  const [open, setOpen] = useState(false); // mobile sidebar
-  const items = NAV[user.role] || [];
+  const [open, setOpen] = useState(false); // sidebar drawer below the lg breakpoint
+  const sections = NAV[user.role] || [];
+  const initial = user.email.charAt(0).toUpperCase();
 
   const sidebar = (
-    <nav className="flex h-full flex-col gap-1 p-3" aria-label="Main">
-      <div className="mb-4 flex items-center gap-2 px-2 pt-1">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">H</div>
-        <span className="font-semibold text-slate-900">HCM Lite</span>
+    <div className="flex h-full flex-col bg-inverse-surface text-inverse-on-surface">
+      <div className="flex h-16 shrink-0 items-center justify-between px-space-md">
+        <Logo dark />
+        <button className="rounded-lg p-1.5 text-outline-variant hover:text-white lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)}>
+          <Icon name="close" />
+        </button>
       </div>
-      {items.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.to === "/"}
-          onClick={() => setOpen(false)}
-          className={({ isActive }) =>
-            `rounded-lg px-3 py-2 text-sm font-medium ${isActive ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100"}`
-          }
-        >
-          {item.label}
-        </NavLink>
-      ))}
-    </nav>
+      <nav className="flex-1 space-y-space-md overflow-y-auto px-space-sm py-space-md [scrollbar-color:rgba(255,255,255,0.15)_transparent] [scrollbar-width:thin]" aria-label="Main">
+        {sections.map((section) => (
+          <div key={section.title} className="space-y-space-xs">
+            <p className="px-space-sm py-1 text-label-sm uppercase tracking-wider text-outline-variant">{section.title}</p>
+            <div className="space-y-1">
+              {section.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === "/"}
+                  onClick={() => setOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-space-sm rounded-lg px-space-sm py-2 text-title-sm transition-colors ${
+                      isActive ? "bg-primary text-on-primary shadow-sm" : "text-outline-variant hover:bg-white/10 hover:text-white"
+                    }`
+                  }
+                >
+                  <Icon name={item.icon} className="text-[20px]" />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div className="shrink-0 p-space-md">
+        <div className="flex items-center gap-space-sm rounded-lg bg-white/10 p-space-sm">
+          <Icon name="verified_user" className="text-secondary-fixed" />
+          <div className="flex flex-col">
+            <span className="text-label-sm text-white">Access by role</span>
+            <span className="text-body-sm text-outline-variant">Checked on the server</span>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
+    <div className="min-h-screen bg-surface">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 shadow-[0_1px_8px_rgba(0,0,0,0.04)] lg:block">{sidebar}</aside>
 
+      {/* Mobile / tablet drawer */}
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button className="absolute inset-0 bg-slate-900/30" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <aside className="relative h-full w-64 bg-white shadow-xl">{sidebar}</aside>
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button className="absolute inset-0 bg-inverse-surface/40" aria-label="Close menu" onClick={() => setOpen(false)} />
+          <aside className="relative h-full w-72 max-w-[85%] shadow-modal">{sidebar}</aside>
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
-          <button className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 5h14M3 10h14M3 15h14" /></svg>
-          </button>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden text-slate-500 sm:inline">{user.email}</span>
-            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700">{ROLE_LABEL[user.role]}</span>
-            <Link to="/change-password" className="text-slate-600 hover:text-slate-900">Password</Link>
-            <button onClick={logout} className="text-slate-600 hover:text-slate-900">Sign out</button>
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-space-md bg-surface-container-lowest/90 px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl sm:px-space-lg">
+          <div className="flex items-center gap-space-sm">
+            <button className="rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
+              <Icon name="menu" />
+            </button>
+            <span className={`rounded-full px-3 py-1 text-label-sm ${ROLE_CHIP[user.role]}`}>{ROLE_LABEL[user.role]}</span>
+          </div>
+
+          <div className="flex items-center gap-space-sm">
+            <div className="flex items-center gap-space-sm">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-container text-title-sm text-primary">{initial}</div>
+              <span className="hidden text-title-sm text-on-surface sm:inline">{user.email}</span>
+            </div>
+            <div className="mx-1 h-6 w-px bg-surface-container-high" />
+            <Link to="/change-password" className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" aria-label="Change password" title="Change password">
+              <Icon name="key" className="text-[20px]" />
+            </Link>
+            <button onClick={logout} className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" aria-label="Sign out" title="Sign out">
+              <Icon name="logout" className="text-[20px]" />
+            </button>
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6">
+
+        <main className="px-space-md py-space-lg sm:px-space-lg sm:py-space-xl">
           <Outlet />
         </main>
       </div>

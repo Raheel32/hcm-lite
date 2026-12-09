@@ -1,63 +1,131 @@
-// Small shared building blocks. Restyle these once and every screen follows.
+import { useState } from "react";
 
-export function Button({ children, variant = "primary", className = "", ...props }) {
-  const styles = {
-    primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-500/60",
-    ghost: "text-slate-600 hover:bg-slate-100",
-  };
+// Shared building blocks, styled from the Stitch design system (hcm_lite/DESIGN.md).
+
+export function Icon({ name, filled = false, className = "" }) {
+  return (
+    <span aria-hidden="true" className={`material-symbols-outlined ${filled ? "icon-filled" : ""} ${className}`}>
+      {name}
+    </span>
+  );
+}
+
+export function Logo({ dark = false, subtitle }) {
+  return (
+    <div className="flex items-center gap-space-sm">
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-on-primary shadow-md">
+        <Icon name="hub" filled className="text-[22px]" />
+      </div>
+      <div className="flex flex-col">
+        <span className={`text-headline-sm tracking-tight ${dark ? "text-surface" : "text-on-surface"}`}>
+          HCM <span className={dark ? "text-primary-fixed" : "text-primary"}>Lite</span>
+        </span>
+        {subtitle && (
+          <span className={`text-label-sm uppercase tracking-wider ${dark ? "text-outline-variant" : "text-outline"}`}>
+            {subtitle}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const BUTTON_STYLES = {
+  // Primary teal: the main action on a screen
+  primary: "bg-primary text-on-primary hover:bg-on-primary-fixed-variant active:bg-on-primary-fixed shadow-sm disabled:bg-primary/60",
+  // White with a hairline border
+  secondary: "bg-surface-container-lowest text-on-surface border border-on-surface/15 hover:bg-surface-container-low",
+  // Soft tinted, used for "Log out"
+  soft: "bg-surface-container text-on-surface hover:bg-surface-container-high",
+  // Purple, only for AI actions
+  ai: "bg-ai text-white hover:bg-on-secondary-fixed-variant shadow-sm",
+  ghost: "text-on-surface-variant hover:bg-surface-container-low",
+};
+
+export function Button({ children, variant = "primary", size = "md", icon, iconRight, className = "", ...props }) {
+  const sizes = { md: "px-4 py-2.5 text-title-sm", lg: "px-5 py-3.5 text-title-md" };
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg transition-colors disabled:cursor-not-allowed ${sizes[size]} ${BUTTON_STYLES[variant]} ${className}`}
       {...props}
     >
+      {icon && <Icon name={icon} className="text-[20px]" />}
       {children}
+      {iconRight && <Icon name={iconRight} className="text-[20px]" />}
     </button>
   );
 }
 
-export function Field({ label, hint, id, ...props }) {
+// Text input with optional leading icon. Password fields get a show/hide toggle.
+export function Field({ label, hint, id, icon, type = "text", aside, ...props }) {
+  const [visible, setVisible] = useState(false);
+  const isPassword = type === "password";
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">{label}</label>
-      <input
-        id={id}
-        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-        {...props}
-      />
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
-    </div>
-  );
-}
-
-export function Alert({ children, tone = "error" }) {
-  if (!children) return null;
-  const styles = {
-    error: "border-red-200 bg-red-50 text-red-700",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    info: "border-brand-100 bg-brand-50 text-brand-700",
-  };
-  return (
-    <div role={tone === "error" ? "alert" : "status"} className={`whitespace-pre-line rounded-lg border px-3 py-2.5 text-sm ${styles[tone]}`}>
-      {children}
-    </div>
-  );
-}
-
-export function AuthCard({ title, subtitle, children }) {
-  return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-lg font-bold text-white">H</div>
-          <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">{children}</div>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={id} className="block text-title-sm text-on-surface">{label}</label>
+        {aside}
       </div>
-    </main>
+      <div className="relative flex items-center">
+        {icon && <Icon name={icon} className="pointer-events-none absolute left-3 text-[20px] text-outline" />}
+        <input
+          id={id}
+          type={isPassword && visible ? "text" : type}
+          className={`block w-full rounded-lg border border-on-surface/15 bg-surface-container-lowest py-2.5 text-body-lg text-on-surface placeholder:text-[#9ca3af] outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 ${icon ? "pl-10" : "pl-3.5"} ${isPassword ? "pr-11" : "pr-3.5"}`}
+          {...props}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setVisible((v) => !v)}
+            className="absolute right-2 rounded-md p-1.5 text-outline hover:text-on-surface"
+            aria-label={visible ? "Hide password" : "Show password"}
+          >
+            <Icon name={visible ? "visibility_off" : "visibility"} className="text-[20px]" />
+          </button>
+        )}
+      </div>
+      {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
+    </div>
+  );
+}
+
+const ALERT_STYLES = {
+  error: ["bg-error-container text-on-error-container", "error"],
+  success: ["bg-present-tint text-[#047857]", "check_circle"],
+  info: ["bg-surface-container-low text-on-surface", "info"],
+  warning: ["bg-late-tint text-tertiary", "lock_clock"],
+};
+
+export function Alert({ children, tone = "error", title, onClose }) {
+  if (!children && !title) return null;
+  const [style, icon] = ALERT_STYLES[tone];
+  return (
+    <div role={tone === "error" ? "alert" : "status"} className={`flex gap-3 rounded-lg px-4 py-3 text-body-md ${style}`}>
+      <Icon name={icon} className={`mt-0.5 text-[20px] ${tone === "info" ? "text-ai" : ""}`} />
+      <div className="min-w-0 flex-1 whitespace-pre-line">
+        {title && <p className="text-title-sm">{title}</p>}
+        {children}
+      </div>
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Dismiss" className="self-start opacity-70 hover:opacity-100">
+          <Icon name="close" className="text-[18px]" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+// A single requirement line in a password checklist
+export function Check({ ok, children }) {
+  return (
+    <li className={`flex items-center gap-2 text-body-sm ${ok ? "text-primary" : "text-on-surface-variant"}`}>
+      <Icon name={ok ? "check_circle" : "radio_button_unchecked"} className="text-[18px]" />
+      {children}
+    </li>
   );
 }
 
 export function FullPageMessage({ children }) {
-  return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">{children}</div>;
+  return <div className="flex min-h-screen items-center justify-center px-4 text-center text-body-md text-on-surface-variant">{children}</div>;
 }

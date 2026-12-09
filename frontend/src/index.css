@@ -1,14 +1,162 @@
 @import "tailwindcss";
 
-/* Design tokens. These get replaced with the Google Stitch palette once the designs are in. */
+/* Design tokens from the Google Stitch export (hcm_lite/DESIGN.md).
+   Names match Stitch, so classes in the exported code.html files work here unchanged. */
 @theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-surface: #faf8ff;
+  --color-surface-dim: #cfd9fb;
+  --color-surface-bright: #faf8ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f3ff;
+  --color-surface-container: #e9edff;
+  --color-surface-container-high: #e1e7ff;
+  --color-surface-container-highest: #d9e2ff;
+  --color-on-surface: #0f1b34;
+  --color-on-surface-variant: #3d4945;
+  --color-inverse-surface: #25304a;
+  --color-inverse-on-surface: #eef0ff;
+  --color-outline: #6d7a75;
+  --color-outline-variant: #bccac4;
+  --color-surface-tint: #006b58;
+  --color-primary: #006856;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #00846d;
+  --color-on-primary-container: #f4fff9;
+  --color-inverse-primary: #64dabd;
+  --color-secondary: #5448c8;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #6d62e3;
+  --color-on-secondary-container: #fffbff;
+  --color-tertiary: #8a4d00;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #ad6200;
+  --color-on-tertiary-container: #fffbff;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-primary-fixed: #82f7d8;
+  --color-primary-fixed-dim: #64dabd;
+  --color-on-primary-fixed: #002019;
+  --color-on-primary-fixed-variant: #005142;
+  --color-secondary-fixed: #e4dfff;
+  --color-secondary-fixed-dim: #c5c0ff;
+  --color-on-secondary-fixed: #140067;
+  --color-on-secondary-fixed-variant: #3e2fb2;
+  --color-tertiary-fixed: #ffdcc0;
+  --color-tertiary-fixed-dim: #ffb876;
+  --color-on-tertiary-fixed: #2d1600;
+  --color-on-tertiary-fixed-variant: #6b3b00;
+  --color-background: #faf8ff;
+  --color-on-background: #0f1b34;
+  --color-surface-variant: #d9e2ff;
+  --color-present: #10b981;
+  --color-present-tint: #ecfdf5;
+  --color-late: #d97706;
+  --color-late-tint: #fffbeb;
+  --color-halfday: #d97706;
+  --color-halfday-tint: #fef6ec;
+  --color-absent: #dc2626;
+  --color-absent-tint: #fef2f2;
+  --color-missing: #4b5563;
+  --color-missing-tint: #f3f4f6;
+  --color-onleave: #2563eb;
+  --color-onleave-tint: #eff6ff;
+  --color-ai: #5b4fcf;
+  --color-ai-tint: #f3f1fd;
+  --color-warn: #f0922b;
+  --color-warn-tint: #fef6ec;
+  --text-display: 40px;
+  --text-display--line-height: 48px;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.02em;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 40px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-lg--letter-spacing: -0.015em;
+  --font-headline-lg: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-headline-lg-mobile: 26px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--font-weight: 700;
+  --text-headline-lg-mobile--letter-spacing: -0.01em;
+  --font-headline-lg-mobile: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--font-weight: 600;
+  --text-headline-md--letter-spacing: -0.01em;
+  --font-headline-md: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 28px;
+  --text-headline-sm--font-weight: 600;
+  --text-headline-sm--letter-spacing: -0.005em;
+  --font-headline-sm: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 600;
+  --font-title-md: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-title-sm: 14px;
+  --text-title-sm--line-height: 20px;
+  --text-title-sm--font-weight: 600;
+  --font-title-sm: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-lg--font-weight: 400;
+  --font-body-lg: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--font-weight: 400;
+  --font-body-md: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--font-weight: 400;
+  --font-body-sm: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--font-weight: 600;
+  --text-label-md--letter-spacing: 0.02em;
+  --font-label-md: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--font-weight: 600;
+  --text-label-sm--letter-spacing: 0.03em;
+  --font-label-sm: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-metric-kpi: 28px;
+  --text-metric-kpi--line-height: 36px;
+  --text-metric-kpi--font-weight: 700;
+  --text-metric-kpi--letter-spacing: -0.02em;
+  --font-metric-kpi: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --spacing-gutter: 1.5rem;
+  --spacing-gutter-mobile: 1rem;
+  --spacing-margin: 2rem;
+  --spacing-margin-mobile: 1rem;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(31, 42, 68, 0.05);
+  --shadow-flyout: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 10px 20px -2px rgba(31, 42, 68, 0.08);
+  --shadow-modal: 0 12px 28px rgba(31, 42, 68, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-background font-sans text-body-md text-on-surface antialiased;
+}
+
+/* Numbers line up in tables and KPIs */
+.tabular {
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  line-height: 1;
+  user-select: none;
+}
+.icon-filled {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
 }

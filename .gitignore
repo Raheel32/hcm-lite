@@ -30,3 +30,5 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+# Google Stitch design exports (reference only, kept out of the repo)
+design/

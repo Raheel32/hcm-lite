@@ -1,36 +1,55 @@
-// Sidebar items per role. The server still checks every request; this only decides what is shown.
+// Sidebar sections per role, following the Stitch admin dashboard design.
+// The server still checks every request; this only decides what is shown.
+const dashboard = { to: "/", label: "Dashboard", icon: "grid_view" };
+const announcements = { to: "/announcements", label: "Announcements", icon: "campaign" };
+
 export const NAV = {
   admin: [
-    { to: "/", label: "Dashboard" },
-    { to: "/employees", label: "Employees" },
-    { to: "/users", label: "HR logins" },
-    { to: "/organization", label: "Organization" },
-    { to: "/attendance", label: "Attendance" },
-    { to: "/leave", label: "Leave" },
-    { to: "/payroll", label: "Payroll" },
-    { to: "/announcements", label: "Announcements" },
-    { to: "/audit", label: "Audit log" },
-    { to: "/assistant", label: "AI assistant" },
-    { to: "/settings", label: "Company settings" },
+    { title: "Main", items: [dashboard, announcements] },
+    { title: "People & Org", items: [
+      { to: "/employees", label: "Employee Directory", icon: "group" },
+      { to: "/attendance", label: "Attendance Board", icon: "co_present" },
+      { to: "/leave", label: "Leave Requests", icon: "event_available" },
+      { to: "/organization", label: "Organization Setup", icon: "schema" },
+    ] },
+    { title: "Finance", items: [
+      { to: "/payroll", label: "Payroll Drafts", icon: "payments" },
+      { to: "/payslips", label: "Payslips", icon: "receipt_long" },
+    ] },
+    { title: "System", items: [
+      { to: "/settings", label: "Company Settings", icon: "settings" },
+      { to: "/users", label: "User Access", icon: "admin_panel_settings" },
+      { to: "/audit", label: "Audit Log", icon: "history" },
+    ] },
   ],
   hr: [
-    { to: "/", label: "Dashboard" },
-    { to: "/employees", label: "Employees" },
-    { to: "/organization", label: "Organization" },
-    { to: "/attendance", label: "Attendance" },
-    { to: "/leave", label: "Leave approvals" },
-    { to: "/payroll", label: "Payroll" },
-    { to: "/announcements", label: "Announcements" },
-    { to: "/assistant", label: "AI assistant" },
+    { title: "Main", items: [dashboard, announcements] },
+    { title: "People & Org", items: [
+      { to: "/employees", label: "Employee Directory", icon: "group" },
+      { to: "/attendance", label: "Attendance Board", icon: "co_present" },
+      { to: "/leave", label: "Leave Approvals", icon: "event_available" },
+      { to: "/organization", label: "Organization Setup", icon: "schema" },
+    ] },
+    { title: "Finance", items: [
+      { to: "/payroll", label: "Payroll Drafts", icon: "payments" },
+      { to: "/payslips", label: "Payslips", icon: "receipt_long" },
+    ] },
   ],
   employee: [
-    { to: "/", label: "My dashboard" },
-    { to: "/attendance", label: "My attendance" },
-    { to: "/leave", label: "My leave" },
-    { to: "/payslips", label: "My payslips" },
-    { to: "/announcements", label: "Announcements" },
-    { to: "/assistant", label: "AI assistant" },
+    { title: "Main", items: [{ ...dashboard, label: "My Dashboard" }, announcements] },
+    { title: "My Work", items: [
+      { to: "/attendance", label: "My Attendance", icon: "schedule" },
+      { to: "/leave", label: "My Leave", icon: "event_available" },
+      { to: "/payslips", label: "My Payslips", icon: "receipt_long" },
+    ] },
   ],
 };
 
 export const ROLE_LABEL = { admin: "Admin", hr: "HR", employee: "Employee" };
+
+// Role chip colours from the design: navy Admin, teal HR, amber Employee
+export const ROLE_CHIP = {
+  admin: "bg-inverse-surface text-white",
+  hr: "bg-primary text-on-primary",
+  employee: "bg-tertiary-container text-on-tertiary-container",
+};
