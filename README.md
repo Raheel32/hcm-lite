@@ -13,7 +13,7 @@ comes from what people do in the app.
 | Auth | JWT login, bcrypt password hashing, three roles checked on the server |
 | Payslips | ReportLab (PDF) |
 | AI assistant | Any OpenAI-compatible chat API with tool calling (Groq, Gemini, OpenRouter, ...) |
-| Frontend | React, Vite, Tailwind (in progress) |
+| Frontend | React, Vite, Tailwind, React Router (in progress: setup, sign-in, password change and role layout done) |
 
 ## What is done and what is not
 
@@ -55,6 +55,20 @@ uvicorn app.main:app --reload
 
 Open http://127.0.0.1:8000/docs for the interactive API page. The tables are created
 automatically on the first start.
+
+### Run the web app
+
+You need Node.js 20 or newer. Keep the API running, then in a second terminal:
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. In development the web app forwards `/api/...` calls to the API on port 8000,
+so no CORS setup is needed. A fresh database opens the first-run setup screen. For a deployed build, set
+`VITE_API_URL` (see `frontend/.env.example`) to the API address.
 
 ## Create the first Admin
 
