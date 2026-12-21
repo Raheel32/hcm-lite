@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { ICONS } from "./icons.js";
 
 // Shared building blocks, styled from the Stitch design system (hcm_lite/DESIGN.md).
 
 export function Icon({ name, filled = false, className = "" }) {
+  if (import.meta.env.DEV && !ICONS.includes(name)) console.error(`Icon "${name}" is missing from components/icons.js`);
   return (
-    <span aria-hidden="true" className={`material-symbols-outlined ${filled ? "icon-filled" : ""} ${className}`}>
+    <span aria-hidden="true" className={`icon ${filled ? "icon-filled" : ""} ${className}`}>
       {name}
     </span>
   );
@@ -39,6 +41,7 @@ const BUTTON_STYLES = {
   soft: "bg-surface-container text-on-surface hover:bg-surface-container-high",
   // Purple, only for AI actions
   ai: "bg-ai text-white hover:bg-on-secondary-fixed-variant shadow-sm",
+  danger: "bg-error text-on-error hover:bg-on-error-container shadow-sm disabled:bg-error/60",
   ghost: "text-on-surface-variant hover:bg-surface-container-low",
 };
 

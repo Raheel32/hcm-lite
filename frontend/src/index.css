@@ -152,11 +152,29 @@ body {
   font-feature-settings: "tnum" 1, "cv05" 1;
 }
 
-.material-symbols-outlined {
-  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
-  line-height: 1;
-  user-select: none;
-}
-.icon-filled {
-  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+/* Our own class instead of Google's .material-symbols-outlined: Google's sets font-size outside any
+   cascade layer, which would beat Tailwind sizes such as text-[20px]. The fixed 1em box also keeps
+   the layout still while the font loads. */
+@layer components {
+  .icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-family: "Material Symbols Outlined";
+    font-size: 24px;
+    font-weight: 400;
+    font-style: normal;
+    font-feature-settings: "liga";
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    user-select: none;
+    font-variation-settings: "FILL" 0;
+  }
+  .icon-filled {
+    font-variation-settings: "FILL" 1;
+  }
 }
