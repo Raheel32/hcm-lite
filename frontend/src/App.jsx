@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { api } from "./api/client.js";
 import { useAuth } from "./auth/AuthContext.jsx";
 import { FullPageMessage } from "./components/ui.jsx";
@@ -9,6 +9,15 @@ import LoginPage from "./pages/LoginPage.jsx";
 import ChangePasswordPage from "./pages/ChangePasswordPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ComingSoonPage from "./pages/ComingSoonPage.jsx";
+import OrganizationPage from "./pages/OrganizationPage.jsx";
+import DirectoryPage from "./pages/employees/DirectoryPage.jsx";
+import { EditEmployeePage, RegisterEmployeePage } from "./pages/employees/EmployeeFormPage.jsx";
+import ProfilePage from "./pages/employees/ProfilePage.jsx";
+
+// Sends other roles to their dashboard. The server makes the real check on every request.
+function Only({ roles }) {
+  return roles.includes(useAuth().user.role) ? <Outlet /> : <Navigate to="/" replace />;
+}
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -59,6 +68,15 @@ export default function App() {
       <Route path="/change-password" element={<ChangePasswordPage />} />
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
+        <Route element={<Only roles={["admin", "hr"]} />}>
+          <Route path="/organization" element={<OrganizationPage />} />
+          <Route path="/employees" element={<DirectoryPage />} />
+          <Route path="/employees/:id" element={<ProfilePage />} />
+        </Route>
+        <Route element={<Only roles={["hr"]} />}>
+          <Route path="/employees/new" element={<RegisterEmployeePage />} />
+          <Route path="/employees/:id/edit" element={<EditEmployeePage />} />
+        </Route>
         <Route path="*" element={<ComingSoonPage />} />
       </Route>
       <Route path="/login" element={<Navigate to="/" replace />} />

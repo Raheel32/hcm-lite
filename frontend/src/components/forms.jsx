@@ -1,0 +1,132 @@
+import { useEffect, useRef } from "react";
+import { Alert, Button, Icon } from "./ui.jsx";
+
+// Dialogs, form fields and table pieces shared by the management screens.
+
+// The browser's own <dialog>: it keeps keyboard focus inside and closes on Escape.
+export function Modal({ title, subtitle, icon, onClose, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    dialog.querySelector("input, select, textarea, [data-cancel]")?.focus(); // the first field, or Cancel when there is none
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClose={() => { if (ref.current && !ref.current.open) onClose(); }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl bg-surface-container-lowest p-0 text-on-surface shadow-modal backdrop:bg-inverse-surface/50"
+    >
+      <div className="flex items-start gap-space-sm p-space-lg pb-0">
+        {icon && (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Icon name={icon} className="text-[22px]" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 className="text-title-md [overflow-wrap:anywhere]">{title}</h2>
+          {subtitle && <p className="text-body-sm text-on-surface-variant">{subtitle}</p>}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-low">
+          <Icon name="close" className="text-[20px]" />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+// The grey bar at the bottom of a dialog
+export function ModalActions({ busy, label, busyLabel = "Saving…", variant, onCancel, ...props }) {
+  return (
+    <div className="flex justify-end gap-space-sm bg-surface-container-low px-space-lg py-space-md">
+      <Button type="button" variant="secondary" data-cancel disabled={busy} onClick={onCancel}>Cancel</Button>
+      <Button variant={variant} disabled={busy} {...props}>{busy ? busyLabel : label}</Button>
+    </div>
+  );
+}
+
+export function ConfirmDialog({ title, children, label, busyLabel, busy, error, onConfirm, onClose }) {
+  return (
+    <Modal title={title} onClose={onClose}>
+      <div className="space-y-space-md p-space-lg">
+        <div className="text-body-md text-on-surface-variant">{children}</div>
+        {error && <Alert>{error}</Alert>}
+      </div>
+      <ModalActions type="button" variant="danger" busy={busy} label={label} busyLabel={busyLabel} onCancel={onClose} onClick={onConfirm} />
+    </Modal>
+  );
+}
+
+const CONTROL = "block w-full rounded-lg border border-on-surface/15 bg-surface-container-lowest text-body-lg text-on-surface outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25";
+
+export function SelectField({ label, hint, id, options, placeholder, ...props }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-title-sm text-on-surface">{label}</label>
+      <div className="relative flex items-center">
+        <select id={id} className={`${CONTROL} appearance-none py-2.5 pl-3.5 pr-10`} {...props}>
+          {placeholder && <option value="">{placeholder}</option>}
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <Icon name="expand_more" className="pointer-events-none absolute right-3 text-[20px] text-on-surface-variant" />
+      </div>
+      {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
+    </div>
+  );
+}
+
+export function CheckField({ label, hint, ...props }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-surface-container-low p-space-md">
+      <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-primary" {...props} />
+      <span>
+        <span className="block text-title-sm text-on-surface">{label}</span>
+        {hint && <span className="block text-body-sm text-on-surface-variant">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
+export function SearchBox({ label, value, onChange, className = "" }) {
+  return (
+    <div className={`relative flex items-center ${className}`}>
+      <Icon name="search" className="pointer-events-none absolute left-3 text-[20px] text-outline" />
+      <input type="search" aria-label={label} placeholder={label} value={value} maxLength={100}
+        onChange={(e) => onChange(e.target.value)} className={`${CONTROL} py-2 pl-10 pr-3`} />
+    </div>
+  );
+}
+
+export function IconButton({ icon, label, danger = false, ...props }) {
+  return (
+    <button type="button" aria-label={label} title={label}
+      className={`rounded-lg p-2 text-on-surface-variant hover:bg-surface-container ${danger ? "hover:text-error" : "hover:text-primary"}`} {...props}>
+      <Icon name={icon} className="text-[20px]" />
+    </button>
+  );
+}
+
+export const TH = "px-space-md py-3 text-left text-label-sm uppercase tracking-wider text-on-surface-variant";
+export const TD = "px-space-md py-3 align-middle";
+
+export function Pager({ offset, limit, total, noun, onChange }) {
+  if (total === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-low px-space-md py-3">
+      <p className="tabular text-body-md text-on-surface-variant">
+        Showing <strong className="text-on-surface">{offset + 1}–{Math.min(offset + limit, total)}</strong> of <strong className="text-on-surface">{total}</strong> {noun}
+      </p>
+      {total > limit && (
+        <div className="flex gap-space-sm">
+          <Button variant="secondary" disabled={offset === 0} onClick={() => onChange(offset - limit)} className="disabled:opacity-50">Previous</Button>
+          <Button variant="secondary" disabled={offset + limit >= total} onClick={() => onChange(offset + limit)} className="disabled:opacity-50">Next</Button>
+        </div>
+      )}
+    </div>
+  );
+}

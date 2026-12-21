@@ -31,7 +31,7 @@ function readableDetail(detail) {
         const raw = Array.isArray(d.loc) ? d.loc.filter((p) => p !== "body").join(" ") : "";
         const field = raw ? raw.charAt(0).toUpperCase() + raw.slice(1).replaceAll("_", " ") : "";
         const msg = (d.msg || "").replace(/^Value error, /, "");
-        return field ? `${field}: ${msg}` : msg;
+        return field && !msg.startsWith(field) ? `${field}: ${msg}` : msg; // not "Phone: Phone must be…"
       })
       .join("\n");
   }

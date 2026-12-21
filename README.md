@@ -13,7 +13,7 @@ comes from what people do in the app.
 | Auth | JWT login, bcrypt password hashing, three roles checked on the server |
 | Payslips | ReportLab (PDF) |
 | AI assistant | Any OpenAI-compatible chat API with tool calling (Groq, Gemini, OpenRouter, ...) |
-| Frontend | React, Vite, Tailwind, React Router (in progress: setup, sign-in, password change, role layout and the three dashboards done) |
+| Frontend | React, Vite, Tailwind, React Router (in progress: setup, sign-in, password change, role layout, the three dashboards, organization setup and the employee directory done) |
 
 ## What is done and what is not
 
