@@ -70,7 +70,7 @@ function Profile({ id }) {
             ["Login", employee.is_active ? "On" : "Off"],
           ]} />
         </Card>
-        <Salary id={id} />
+        <Salary id={id} canEdit={isHr && !exited} />
         <LeaveBalance id={id} />
       </div>
 
@@ -102,10 +102,16 @@ function Details({ rows }) {
   );
 }
 
-function Salary({ id }) {
-  const { data, error } = useApi(`/payroll/salary-structure/${id}`);
+function Salary({ id, canEdit }) {
+  const { data, error, reload } = useApi(`/payroll/salary-structure/${id}`);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState("");
   return (
-    <Card title="Monthly salary" subtitle="Before absences and unpaid leave">
+    <Card title="Monthly salary" subtitle="Before absences and unpaid leave"
+      action={canEdit && data && <Button variant="secondary" icon="edit" onClick={() => { setNotice(""); setEditing(true); }}>Change</Button>}>
+      {notice && <div className="mb-space-md"><Alert tone="success" onClose={() => setNotice("")}>{notice}</Alert></div>}
+      {editing && <SalaryDialog current={data} onClose={() => setEditing(false)}
+        onSaved={() => { setEditing(false); setNotice("Salary saved. Payroll drafts use it after they are recalculated."); reload(); }} />}
       {error ? <Empty icon="error" title="Could not load the salary">{error.message}</Empty> : data && (
         <Details rows={[
           ["Basic", formatMoney(data.basic_salary)],
@@ -116,6 +122,39 @@ function Salary({ id }) {
         ]} />
       )}
     </Card>
+  );
+}
+
+function SalaryDialog({ current, onClose, onSaved }) {
+  const [basic, setBasic] = useState(String(current.basic_salary));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/payroll/salary-structure/${current.employee.id}`, { method: "PUT", body: { basic_salary: Number(basic) } });
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title="Change salary" subtitle={current.employee.full_name} icon="payments" onClose={onClose}>
+      <form onSubmit={save}>
+        <div className="space-y-space-md p-space-lg">
+          <Field id="basic_salary" label="Basic salary per month (PKR)" type="number" min={1} max={100000000} step="any" inputMode="decimal"
+            value={basic} onChange={(e) => setBasic(e.target.value)} required hint={`Now ${formatMoney(current.basic_salary)}. House rent and medical allowances are added on top.`} />
+          <p className="text-body-md text-on-surface-variant">Finalized payroll does not change. The change is recorded in the audit log.</p>
+          {error && <Alert>{error}</Alert>}
+        </div>
+        <ModalActions busy={busy} label="Save salary" onCancel={onClose} />
+      </form>
+    </Modal>
   );
 }
 
