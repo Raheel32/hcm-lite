@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useApi } from "../../api/useApi.js";
 import { Avatar, Card, DashboardSkeleton, Empty, KpiCard, LoadError, PageHeader, Pill } from "../../components/cards.jsx";
 import { BarList, Columns } from "../../components/charts.jsx";
@@ -173,6 +174,10 @@ function PendingInbox({ total, department }) {
             {!leave.loading && !corrections.loading && total > rows.length && (
               <p className="mt-space-sm text-body-sm text-on-surface-variant">Showing {rows.length} of {total}.</p>
             )}
+            <p className="mt-space-md flex gap-space-lg text-title-sm text-primary">
+              <Link to="/leave" className="hover:underline">Review leave</Link>
+              <Link to="/attendance?tab=corrections" className="hover:underline">Review corrections</Link>
+            </p>
           </>
         )}
     </Card>

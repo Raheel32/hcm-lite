@@ -41,23 +41,23 @@ export function Modal({ title, subtitle, icon, onClose, children }) {
 }
 
 // The grey bar at the bottom of a dialog
-export function ModalActions({ busy, label, busyLabel = "Saving…", variant, onCancel, ...props }) {
+export function ModalActions({ busy, label, busyLabel = "Saving…", dismiss = "Cancel", variant, onCancel, ...props }) {
   return (
     <div className="flex justify-end gap-space-sm bg-surface-container-low px-space-lg py-space-md">
-      <Button type="button" variant="secondary" data-cancel disabled={busy} onClick={onCancel}>Cancel</Button>
+      <Button type="button" variant="secondary" data-cancel disabled={busy} onClick={onCancel}>{dismiss}</Button>
       <Button variant={variant} disabled={busy} {...props}>{busy ? busyLabel : label}</Button>
     </div>
   );
 }
 
-export function ConfirmDialog({ title, children, label, busyLabel, busy, error, onConfirm, onClose }) {
+export function ConfirmDialog({ title, children, label, dismiss, busyLabel, busy, error, onConfirm, onClose }) {
   return (
     <Modal title={title} onClose={onClose}>
       <div className="space-y-space-md p-space-lg">
         <div className="text-body-md text-on-surface-variant">{children}</div>
         {error && <Alert>{error}</Alert>}
       </div>
-      <ModalActions type="button" variant="danger" busy={busy} label={label} busyLabel={busyLabel} onCancel={onClose} onClick={onConfirm} />
+      <ModalActions type="button" variant="danger" busy={busy} label={label} dismiss={dismiss} busyLabel={busyLabel} onCancel={onClose} onClick={onConfirm} />
     </Modal>
   );
 }
@@ -75,6 +75,16 @@ export function SelectField({ label, hint, id, options, placeholder, ...props })
         </select>
         <Icon name="expand_more" className="pointer-events-none absolute right-3 text-[20px] text-on-surface-variant" />
       </div>
+      {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
+    </div>
+  );
+}
+
+export function TextArea({ label, hint, id, ...props }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-title-sm text-on-surface">{label}</label>
+      <textarea id={id} className={`${CONTROL} px-3.5 py-2.5 placeholder:text-[#9ca3af]`} {...props} />
       {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
     </div>
   );
@@ -116,10 +126,11 @@ export const TD = "px-space-md py-3 align-middle";
 
 export function Pager({ offset, limit, total, noun, onChange }) {
   if (total === 0) return null;
+  const [from, to] = [offset + 1, Math.min(offset + limit, total)];
   return (
     <div className="flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-low px-space-md py-3">
       <p className="tabular text-body-md text-on-surface-variant">
-        Showing <strong className="text-on-surface">{offset + 1}–{Math.min(offset + limit, total)}</strong> of <strong className="text-on-surface">{total}</strong> {noun}
+        Showing <strong className="text-on-surface">{from === to ? from : `${from}–${to}`}</strong> of <strong className="text-on-surface">{total}</strong> {noun}{total === 1 ? "" : "s"}
       </p>
       {total > limit && (
         <div className="flex gap-space-sm">

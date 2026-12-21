@@ -75,7 +75,7 @@ export default function DirectoryPage() {
           ) : (
             <>
               <EmployeeTable items={data.items} isHr={isHr} />
-              <Pager offset={offset} limit={LIMIT} total={data.total} noun={data.total === 1 ? "employee" : "employees"}
+              <Pager offset={offset} limit={LIMIT} total={data.total} noun="employee"
                 onChange={(v) => { change("offset", v > 0 ? String(v) : ""); window.scrollTo(0, 0); }} />
             </>
           )}

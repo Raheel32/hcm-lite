@@ -18,6 +18,12 @@ export function toDay(date) {
 }
 export const formatDay = (day, options = { day: "numeric", month: "short" }) =>
   parseDay(day).toLocaleDateString("en-GB", options);
+// "3 Dec 2026" or "28 Dec to 30 Dec 2026"
+export function formatRange(start, end) {
+  const full = { day: "numeric", month: "short", year: "numeric" };
+  if (start === end) return formatDay(start, full);
+  return `${formatDay(start, start.slice(0, 4) === end.slice(0, 4) ? undefined : full)} to ${formatDay(end, full)}`;
+}
 export const formatMonth = (period, month = "long") =>
   parseDay(`${period}-01`).toLocaleDateString("en-GB", { month, year: "numeric" });
 

@@ -45,12 +45,11 @@ function Profile({ id }) {
             <p className="tabular text-body-sm text-on-surface-variant">{employee.employee_code}</p>
           </div>
         </div>
-        {isHr && !exited && (
-          <div className="flex flex-wrap gap-space-sm">
-            <Button icon="edit" onClick={() => navigate(`/employees/${id}/edit`)}>Edit</Button>
-            <Button variant="secondary" icon="person_off" onClick={() => setExiting(true)}>Mark as exited</Button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-space-sm">
+          {isHr && !exited && <Button icon="edit" onClick={() => navigate(`/employees/${id}/edit`)}>Edit</Button>}
+          <Button variant="secondary" icon="co_present" onClick={() => navigate(`/attendance/employees/${id}`)}>Attendance</Button>
+          {isHr && !exited && <Button variant="secondary" icon="person_off" onClick={() => setExiting(true)}>Mark as exited</Button>}
+        </div>
       </section>
 
       <div className="grid gap-space-lg lg:grid-cols-2">
