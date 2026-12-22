@@ -315,6 +315,46 @@ def test_exit_rules(client, hr, org):
     assert client.put(f"/employees/{emp['id']}", json=full_update(emp), headers=hr).status_code == 409
 
 
+
+def test_exited_employees_login_cannot_be_activated_again(client, hr, admin, org, db_session):
+    from app.models.audit import AuditLog
+
+    created = register(client, hr, org).json()
+    emp = created["employee"]
+    employee_token(client, "emp1@test.com", created["temporary_password"])
+    assert client.post(f"/employees/{emp['id']}/exit", json={"exit_date": date.today().isoformat()}, headers=hr).status_code == 200
+    user_id = db_session.query(User).filter(User.email == "emp1@test.com").one().id
+    audit_rows = db_session.query(AuditLog).count()
+
+    r = client.post(f"/users/{user_id}/activate", headers=admin)
+    assert r.status_code == 409
+    assert r.json()["detail"] == "This person has left the company, so their login stays off"
+
+    db_session.expire_all()
+    assert db_session.get(User, user_id).is_active is False
+    assert db_session.query(AuditLog).count() == audit_rows  # nothing was logged
+    assert login(client, "emp1@test.com", "MyOwnPass123").status_code == 403
+
+    # Deactivating still works as before (already off, so nothing changes)
+    r = client.post(f"/users/{user_id}/deactivate", headers=admin)
+    assert r.status_code == 200
+    assert r.json()["is_active"] is False
+
+
+def test_current_employees_login_can_be_turned_off_and_on(client, hr, admin, org, db_session):
+    created = register(client, hr, org).json()
+    employee_token(client, "emp1@test.com", created["temporary_password"])
+    user_id = db_session.query(User).filter(User.email == "emp1@test.com").one().id
+
+    r = client.post(f"/users/{user_id}/deactivate", headers=admin)
+    assert r.status_code == 200 and r.json()["is_active"] is False
+    assert login(client, "emp1@test.com", "MyOwnPass123").status_code == 403
+
+    r = client.post(f"/users/{user_id}/activate", headers=admin)
+    assert r.status_code == 200 and r.json()["is_active"] is True
+    assert login(client, "emp1@test.com", "MyOwnPass123").status_code == 200
+
+
 # ---------- Employee self-service and data scope ----------
 
 def test_employee_sees_own_profile_without_salary(client, hr, org):

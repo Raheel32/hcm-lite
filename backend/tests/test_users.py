@@ -162,6 +162,16 @@ def test_activate_restores_access(client, admin, make_user):
     assert login(client, "emp@t.com", "Password123").status_code == 200
 
 
+def test_hr_login_can_be_turned_off_and_on(client, admin, make_user):
+    # HR logins have no employee record, so the exited-employee rule never blocks them
+    hr = make_user(email="hr@t.com", password="Password123", role=Role.hr)
+    assert client.post(f"/users/{hr.id}/deactivate", headers=admin).json()["is_active"] is False
+    r = client.post(f"/users/{hr.id}/activate", headers=admin)
+    assert r.status_code == 200
+    assert r.json()["is_active"] is True
+    assert login(client, "hr@t.com", "Password123").status_code == 200
+
+
 def test_admin_accounts_are_protected(client, admin, admin_user, make_user):
     other_admin = make_user(email="admin2@t.com", role=Role.admin)
     for target in (admin_user, other_admin):
