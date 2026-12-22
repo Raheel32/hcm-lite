@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../api/client.js";
 import { useAuth } from "../auth/AuthContext.jsx";
+import Assistant from "./Assistant.jsx";
 import { Icon, Logo } from "./ui.jsx";
 import { NAV, ROLE_CHIP, ROLE_LABEL } from "./nav.js";
 
@@ -115,9 +116,11 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main className="px-space-md py-space-lg sm:px-space-lg sm:py-space-xl">
+        {/* The extra space at the bottom keeps the last row clear of the assistant button */}
+        <main className="px-space-md pb-24 pt-space-lg sm:px-space-lg sm:pt-space-xl">
           <Outlet />
         </main>
+        <Assistant />
       </div>
     </div>
   );

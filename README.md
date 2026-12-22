@@ -13,7 +13,7 @@ comes from what people do in the app.
 | Auth | JWT login, bcrypt password hashing, three roles checked on the server |
 | Payslips | ReportLab (PDF) |
 | AI assistant | Any OpenAI-compatible chat API with tool calling (Groq, Gemini, OpenRouter, ...) |
-| Frontend | React, Vite, Tailwind, React Router (every screen in the menu is built; the AI chat panel is next) |
+| Frontend | React, Vite, Tailwind, React Router (every screen and the AI chat panel are built) |
 
 ## What is done and what is not
 
@@ -24,7 +24,7 @@ tax slab and payslip PDFs (Admin finalizes and locks), audit log, notifications,
 Admin / HR / Employee dashboards, and the AI assistant (chat with tools, smart leave,
 dashboard summary, policy questions).
 
-**Not done yet:** the AI chat panel in the web app, CSV import and export, camera attendance, and the optional
+**Not done yet:** CSV import and export, camera attendance, and the optional
 bonus items (attrition risk score, absence anomaly flags, late-penalty rule, PWA).
 
 **Security hardening is in progress.** Done: protected first-run setup, sign-in rate limiting, a stronger password policy, strict production settings, and ending sessions after a password change or reset. Still planned: security headers and cache rules for payroll responses, hiding the API docs in production, a CORS allow-list, a setting for sharing employee names with the AI provider, and Admin multi-factor login. Do not put real employee data into a public deployment until these are finished.
