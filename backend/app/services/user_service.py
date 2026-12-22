@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app.core.security import generate_temp_password, hash_password
+from app.models.employee import Employee, EmployeeStatus
 from app.models.user import Role, User
 from app.services import audit_service as audit
 from app.services import session_service
@@ -16,6 +17,10 @@ class UserNotFound(Exception):
 
 class ProtectedAccount(Exception):
     pass
+
+
+class ExitedEmployee(Exception):
+    """The login belongs to someone who has left the company; it stays off."""
 
 
 def email_exists(db: Session, email: str) -> bool:
@@ -83,6 +88,10 @@ def _get_manageable_user(db: Session, user_id: int) -> User:
 
 def set_active(db: Session, user_id: int, active: bool) -> User:
     user = _get_manageable_user(db, user_id)
+    if active:
+        employee = db.query(Employee).filter(Employee.user_id == user.id).first()
+        if employee is not None and employee.status == EmployeeStatus.exited:
+            raise ExitedEmployee()  # exiting someone turns their login off for good
     if user.is_active != active:  # nothing is logged when nothing changes
         audit.record(
             db, "user.activate" if active else "user.deactivate", "user", user.id,

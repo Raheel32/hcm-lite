@@ -73,3 +73,5 @@ def _set_active(db: Session, user_id: int, active: bool):
         raise HTTPException(status_code=404, detail="User not found")
     except user_service.ProtectedAccount:
         raise HTTPException(status_code=400, detail="Admin accounts cannot be changed here")
+    except user_service.ExitedEmployee:
+        raise HTTPException(status_code=409, detail="This person has left the company, so their login stays off")
