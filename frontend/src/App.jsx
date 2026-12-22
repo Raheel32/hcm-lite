@@ -19,6 +19,10 @@ import MyLeavePage from "./pages/leave/MyLeavePage.jsx";
 import PayslipsPage from "./pages/payroll/PayslipsPage.jsx";
 import RunPage from "./pages/payroll/RunPage.jsx";
 import RunsPage from "./pages/payroll/RunsPage.jsx";
+import AnnouncementsPage from "./pages/AnnouncementsPage.jsx";
+import AuditPage from "./pages/admin/AuditPage.jsx";
+import SettingsPage from "./pages/admin/SettingsPage.jsx";
+import UsersPage from "./pages/admin/UsersPage.jsx";
 import ProfilePage from "./pages/employees/ProfilePage.jsx";
 
 // Sends other roles to their dashboard. The server makes the real check on every request.
@@ -83,6 +87,11 @@ export default function App() {
           <Route path="/payroll" element={<RunsPage />} />
           <Route path="/payroll/:id" element={<RunPage />} />
         </Route>
+        <Route element={<Only roles={["admin"]} />}>
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/users" element={<UsersPage />} />
+          <Route path="/audit" element={<AuditPage />} />
+        </Route>
         <Route element={<Only roles={["hr"]} />}>
           <Route path="/employees/new" element={<RegisterEmployeePage />} />
           <Route path="/employees/:id/edit" element={<EditEmployeePage />} />
@@ -90,6 +99,7 @@ export default function App() {
         <Route path="/attendance" element={user.role === "employee" ? <MyAttendancePage /> : <BoardPage />} />
         <Route path="/leave" element={user.role === "employee" ? <MyLeavePage /> : <LeaveRequestsPage />} />
         <Route path="/payslips" element={<PayslipsPage />} />
+        <Route path="/announcements" element={<AnnouncementsPage />} />
         <Route path="*" element={<ComingSoonPage />} />
       </Route>
       <Route path="/login" element={<Navigate to="/" replace />} />

@@ -124,13 +124,13 @@ export function IconButton({ icon, label, danger = false, ...props }) {
 export const TH = "px-space-md py-3 text-left text-label-sm uppercase tracking-wider text-on-surface-variant";
 export const TD = "px-space-md py-3 align-middle";
 
-export function Pager({ offset, limit, total, noun, onChange }) {
+export function Pager({ offset, limit, total, noun, nouns = `${noun}s`, onChange }) {
   if (total === 0) return null;
   const [from, to] = [offset + 1, Math.min(offset + limit, total)];
   return (
     <div className="flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-low px-space-md py-3">
       <p className="tabular text-body-md text-on-surface-variant">
-        Showing <strong className="text-on-surface">{from === to ? from : `${from}–${to}`}</strong> of <strong className="text-on-surface">{total}</strong> {noun}{total === 1 ? "" : "s"}
+        Showing <strong className="text-on-surface">{from === to ? from : `${from}–${to}`}</strong> of <strong className="text-on-surface">{total}</strong> {total === 1 ? noun : nouns}
       </p>
       {total > limit && (
         <div className="flex gap-space-sm">

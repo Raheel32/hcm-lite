@@ -1,8 +1,29 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { api } from "../api/client.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Icon, Logo } from "./ui.jsx";
 import { NAV, ROLE_CHIP, ROLE_LABEL } from "./nav.js";
+
+// Unread notifications. Counted again on every page change and after "mark read".
+function Bell() {
+  const { pathname } = useLocation();
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    let current = true;
+    const count = () => api("/notifications/unread-count").then((r) => current && setUnread(r.unread)).catch(() => {});
+    count();
+    window.addEventListener("notifications-read", count);
+    return () => { current = false; window.removeEventListener("notifications-read", count); };
+  }, [pathname]);
+  const label = unread ? `Notifications, ${unread} unread` : "Notifications";
+  return (
+    <Link to="/announcements" aria-label={label} title={label} className="relative rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface">
+      <Icon name="notifications" className="text-[20px]" />
+      {unread > 0 && <span className="tabular absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-error px-1 text-center text-label-sm leading-5 text-on-error">{unread > 99 ? "99+" : unread}</span>}
+    </Link>
+  );
+}
 
 // One layout for all three roles: only the sidebar sections change.
 export default function AppLayout() {
@@ -84,6 +105,7 @@ export default function AppLayout() {
               <span className="hidden text-title-sm text-on-surface sm:inline">{user.email}</span>
             </div>
             <div className="mx-1 h-6 w-px bg-surface-container-high" />
+            <Bell />
             <Link to="/change-password" className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" aria-label="Change password" title="Change password">
               <Icon name="key" className="text-[20px]" />
             </Link>
