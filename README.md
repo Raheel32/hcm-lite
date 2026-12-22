@@ -141,7 +141,7 @@ a first name or nickname that someone types.
 | `LOGIN_MAX_FAILED_PER_IP` | no | `20` | Failed sign-ins from one address, any account |
 | `LOGIN_MAX_FAILED_PER_ACCOUNT` | no | `20` | Failed sign-ins for one account, any address |
 | `LOGIN_LOCKOUT_MINUTES` | no | `15` | Length of the counting window and the wait |
-| `TRUSTED_PROXY_COUNT` | no | `0` | Reverse proxies you control in front of the app (Render: 1) |
+| `TRUSTED_PROXY_COUNT` | no | `0` | Reverse proxies in front of the app. The API log gives a hint after the first sign-in |
 | `ADMIN_MFA_REQUIRED` | no | only in production | Must the Admin set up two-step login? |
 | `CORS_ORIGINS` | if the web app has another address | empty | Exact addresses that may call the API, separated by commas |
 | `ENABLE_API_DOCS` | no | off in production | Shows `/docs`, `/redoc` and `/openapi.json` |
@@ -170,12 +170,51 @@ a first name or nickname that someone types.
 - **Other websites** cannot call the API unless their exact address is in `CORS_ORIGINS`. Wildcards are refused.
 - Secrets are never committed: `.env` is ignored and only `.env.example` is in the repository.
 
+## Put it online
+
+The API runs on Render, the web app on Vercel, and the database on Neon. All three have a free plan. `render.yaml` and
+`frontend/vercel.json` hold the settings, so there is little to fill in. Do the steps in this order:
+
+1. **Database (Neon).** Create a new, empty database for the live system, so that test data from your PC never mixes with it.
+   Copy its address. It must end with `sslmode=require` (more options after it are fine).
+2. **API (Render).** Choose New > Blueprint and pick this repository. Render reads `render.yaml` and asks for:
+   - `DATABASE_URL`: the address from step 1
+   - `CORS_ORIGINS`: the address your web app will have, such as `https://hcm-lite.vercel.app` (corrected in step 4)
+   - `AI_API_KEY` and `AI_MODEL`: optional, leave them empty to keep the AI off
+
+   Render makes `SECRET_KEY` and `SETUP_TOKEN` itself. When it is live, open `https://YOUR-API.onrender.com/health/db`.
+   It should say `connected`.
+3. **Web app (Vercel).** Import this repository, set **Root Directory** to `frontend`, and add the variable
+   `VITE_API_URL` with the API address from step 2. The build stops with a clear message if it is missing.
+   After changing it later, deploy again: the address is built into the web app.
+4. **Connect them.** In Render, set `CORS_ORIGINS` to the exact address Vercel gave you (`https://`, nothing after the domain).
+   Vercel's preview addresses are not on the list, so previews cannot sign in.
+5. **First run.** Copy `SETUP_TOKEN` from the Environment page in Render, open the web app, create the company and the Admin,
+   and set up two-step login.
+6. **Proxy count.** Open the API log in Render. If it says that `TRUSTED_PROXY_COUNT` should be another number after your own
+   sign-in, change it in `render.yaml` and push. Until it is right, sign-in limits count several people as one address.
+
+Good to know:
+
+- After 15 quiet minutes the free API goes to sleep, and the next visit takes about a minute. The web app says so while it
+  waits. Open it a few minutes before a demo.
+- A push to `main` goes live on Render only when the GitHub checks are green. Vercel deploys every push.
+- The free Render plan has no shell. To run `app.reset_mfa` for the live system, run it on your PC with the live database address:
+
+```
+cd backend
+$env:DATABASE_URL = "the live address"
+python -m app.reset_mfa admin@example.com
+Remove-Item Env:DATABASE_URL
+```
+
 ### Before you go online
 
 - Set `APP_ENV=production`, a new random `SECRET_KEY`, `SETUP_TOKEN`, and `TRUSTED_PROXY_COUNT` for your host.
+  `render.yaml` does the first three.
 - If the web app has its own address, set `CORS_ORIGINS` (backend) and `VITE_API_URL` (frontend).
-- Have the web app's host send its own headers (HTTPS only, no framing, a content security policy). The API's headers do not
-  cover the web pages.
+- The web pages need their own headers (HTTPS only, no framing, a content security policy), because the API's headers do not
+  cover them. On Vercel, `frontend/vercel.json` and the build do this. On another host, copy the headers from that file.
 - Set up two-step login as Admin, and keep the recovery codes somewhere safe.
 - Turn on database backups with your provider, and try restoring one.
 

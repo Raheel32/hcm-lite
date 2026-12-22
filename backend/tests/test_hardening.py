@@ -521,6 +521,27 @@ def test_with_a_trusted_proxy_only_the_entry_the_proxy_added_counts(client, make
     assert login(client, "ann@example.com", GOOD, ip="9.9.9.77, 6.6.6.6").status_code == 200
 
 
+def test_a_wrong_proxy_count_is_logged_once_without_addresses(monkeypatch, caplog):
+    def ask(header):
+        return throttle_service.client_ip(
+            Request({"type": "http", "headers": [(b"x-forwarded-for", header)] if header else [], "client": ("7.7.7.7", 1)}))
+
+    monkeypatch.setattr(settings, "TRUSTED_PROXY_COUNT", 1)
+    monkeypatch.setattr(throttle_service, "_proxy_count_checked", False)
+    ask(None)  # the host's own health check has no such header and must not use up the one hint
+    assert caplog.records == []
+    assert ask(b"1.1.1.1, 2.2.2.2, 3.3.3.3") == "3.3.3.3"  # the hint never changes which address counts
+    ask(b"1.1.1.1, 2.2.2.2")
+    assert [r.getMessage() for r in caplog.records] == [
+        "TRUSTED_PROXY_COUNT is 1, but X-Forwarded-For held 3 address(es). If this was your own normal sign-in, "
+        "set TRUSTED_PROXY_COUNT=3."]
+
+    caplog.clear()
+    monkeypatch.setattr(throttle_service, "_proxy_count_checked", False)
+    ask(b"1.1.1.1")  # the setting fits: nothing to say
+    assert caplog.records == []
+
+
 def test_finding_the_client_address():
     def request(header=None, client=("7.7.7.7", 1234)):
         headers = [(b"x-forwarded-for", header.encode())] if header else []

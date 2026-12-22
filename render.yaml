@@ -1,0 +1,41 @@
+# The API on Render (free plan). In Render: New > Blueprint > this repository.
+# The web app is on Vercel (frontend/vercel.json) and the database on Neon. Steps are in README.md.
+services:
+  - type: web
+    runtime: python
+    name: hcm-lite-api
+    plan: free
+    region: ohio # next to the Neon database (AWS us-east-2). It cannot be changed later.
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-server-header
+    healthCheckPath: /health # not /health/db: that would keep the Neon database awake all day
+    autoDeployTrigger: checksPass # a push goes live only after the GitHub checks are green
+    buildFilter:
+      paths:
+        - backend/**
+        - render.yaml
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      - key: APP_ENV
+        value: production
+      - key: TIMEZONE
+        value: Asia/Karachi
+      # The API log says after the first sign-in if this number should be different
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      # Render makes these two random values itself. Read SETUP_TOKEN in the dashboard for the first-run screen.
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SETUP_TOKEN
+        generateValue: true
+      # Render asks for these when the Blueprint is created. They are never written in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false

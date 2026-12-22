@@ -26,6 +26,8 @@ import SettingsPage from "./pages/admin/SettingsPage.jsx";
 import UsersPage from "./pages/admin/UsersPage.jsx";
 import ProfilePage from "./pages/employees/ProfilePage.jsx";
 
+const WAKE_UP_MS = 90_000; // how long to keep trying before saying the server is not answering
+
 // Sends other roles to their dashboard. The server makes the real check on every request.
 function Only({ roles }) {
   return roles.includes(useAuth().user.role) ? <Outlet /> : <Navigate to="/" replace />;
@@ -35,16 +37,34 @@ export default function App() {
   const { user, loading } = useAuth();
   const [initialized, setInitialized] = useState(null); // null = still asking the server
   const [statusError, setStatusError] = useState("");
+  const [slow, setSlow] = useState(false); // a free host puts a quiet API to sleep, and waking it takes about a minute
   const [setupEmail, setSetupEmail] = useState(""); // shows a "setup complete" note on the login screen
 
   useEffect(() => {
-    api("/setup/status")
-      .then((s) => setInitialized(s.initialized))
-      .catch(() => setStatusError("Cannot reach the API. Is the backend running on port 8000?"));
+    let stopped = false;
+    let retry;
+    const giveUpAt = Date.now() + (import.meta.env.DEV ? 0 : WAKE_UP_MS);
+    const slowTimer = setTimeout(() => setSlow(true), 4000);
+
+    function ask() {
+      api("/setup/status")
+        .then((s) => !stopped && setInitialized(s.initialized))
+        .catch(() => {
+          if (stopped) return;
+          if (Date.now() < giveUpAt) { retry = setTimeout(ask, 5000); return; }
+          setStatusError(import.meta.env.DEV
+            ? "Cannot reach the API. Is the backend running on port 8000?"
+            : "The server is not answering. Please check your connection and reload the page in a few minutes.");
+        });
+    }
+    ask();
+    return () => { stopped = true; clearTimeout(slowTimer); clearTimeout(retry); };
   }, []);
 
   if (statusError) return <FullPageMessage>{statusError}</FullPageMessage>;
-  if (initialized === null || loading) return <FullPageMessage>Loading…</FullPageMessage>;
+  if (initialized === null || loading) {
+    return <FullPageMessage>{slow ? "Starting the server. After a quiet time this takes about a minute…" : "Loading…"}</FullPageMessage>;
+  }
 
   // A fresh install starts at first-run setup, and nothing else is reachable until it is done.
   if (!initialized) {

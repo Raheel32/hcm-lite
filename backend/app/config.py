@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     LOGIN_MAX_FAILED_PER_ACCOUNT: int = 20         # many places trying one account
     LOGIN_LOCKOUT_MINUTES: int = 15
 
-    # How many reverse proxies sit in front of the app (Render = 1). 0 means: ignore X-Forwarded-For,
+    # How many reverse proxies sit in front of the app (the log gives a hint after a sign-in). 0 means: ignore X-Forwarded-For,
     # because anyone can fake that header unless a proxy you control adds it.
     TRUSTED_PROXY_COUNT: int = Field(default=0, ge=0, le=5)
 

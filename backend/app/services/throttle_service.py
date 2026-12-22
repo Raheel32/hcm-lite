@@ -10,6 +10,7 @@ Three limits protect a sign-in at the same time, so one person cannot lock anoth
 """
 import hashlib
 import hmac
+import logging
 import math
 from datetime import datetime, timedelta, timezone
 
@@ -18,6 +19,9 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.security import AuthAttempt
+
+log = logging.getLogger(__name__)
+_proxy_count_checked = False
 
 LOGIN, PASSWORD, SETUP, MFA = "login", "password", "setup", "mfa"
 
@@ -40,14 +44,27 @@ def _utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
+def _check_proxy_count(found: int, expected: int) -> None:
+    """Writes one log line per server start when TRUSTED_PROXY_COUNT does not fit the host. Hosts rarely document
+    the right number. Only a hint for a person: callers can fake extra entries, so it never changes the setting."""
+    global _proxy_count_checked
+    if _proxy_count_checked or not found:
+        return
+    _proxy_count_checked = True
+    if found != expected:
+        log.warning(
+            "TRUSTED_PROXY_COUNT is %d, but X-Forwarded-For held %d address(es). If this was your own normal sign-in, "
+            "set TRUSTED_PROXY_COUNT=%d.", expected, found, found)
+
+
 def client_ip(request: Request) -> str:
     """The caller's address. X-Forwarded-For is anyone's to fake, so it is ignored unless TRUSTED_PROXY_COUNT
     says how many proxies you control, and then only the entry those proxies added (counted from the right) is used."""
     count = settings.TRUSTED_PROXY_COUNT
-    if count > 0:
-        parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
-        if len(parts) >= count:
-            return parts[-count]
+    parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    _check_proxy_count(len(parts), count)
+    if 0 < count <= len(parts):
+        return parts[-count]
     return request.client.host if request.client else "unknown"
 
 

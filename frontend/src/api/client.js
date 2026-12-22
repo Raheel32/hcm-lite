@@ -1,6 +1,6 @@
 // One place for every call to the backend: adds the token, turns errors into readable messages.
 
-const BASE = import.meta.env.VITE_API_URL || "/api";
+const BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
 const TOKEN_KEY = "hcm_token";
 
 // sessionStorage: the login ends when the tab closes, which suits an HR app with salary data.
