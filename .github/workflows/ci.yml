@@ -44,4 +44,7 @@ jobs:
 
       - name: Dependency vulnerabilities (pip-audit)
         if: matrix.python-version == '3.12'
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940: Pillow (installed by reportlab) can crash in ImageMath. We never open
+        # images or use ImageMath, and no fixed version exists yet (checked 2026-12-22).
+        # Remove this exception once Pillow releases a fix.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
