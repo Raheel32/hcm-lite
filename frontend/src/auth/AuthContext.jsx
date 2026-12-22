@@ -4,7 +4,7 @@ import { api, getToken, setToken, setUnauthorizedHandler } from "../api/client.j
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);       // {id, email, role, must_change_password}
+  const [user, setUser] = useState(null);       // {id, email, role, must_change_password, mfa_setup_required}
   const [loading, setLoading] = useState(true); // true while we check a saved token
 
   const logout = useCallback(() => {
@@ -24,8 +24,16 @@ export function AuthProvider({ children }) {
     loadMe().catch(logout).finally(() => setLoading(false));
   }, [loadMe, logout]);
 
+  // Returns { mfaToken } when a code is still needed: pass it to finishLogin
   const login = async (email, password) => {
     const res = await api("/auth/login", { method: "POST", body: { email, password } });
+    if (res.mfa_required) return { mfaToken: res.mfa_token };
+    setToken(res.access_token);
+    return { me: await loadMe() };
+  };
+
+  const finishLogin = async (mfa_token, code) => {
+    const res = await api("/auth/mfa/login", { method: "POST", body: { mfa_token, code } });
     setToken(res.access_token);
     return loadMe();
   };
@@ -40,7 +48,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, changePassword }}>
+    <AuthContext.Provider value={{ user, loading, login, finishLogin, logout, changePassword, refresh: loadMe }}>
       {children}
     </AuthContext.Provider>
   );

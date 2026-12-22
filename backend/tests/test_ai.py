@@ -9,7 +9,7 @@ from app.config import settings
 from app.core import clock
 from app.core.security import create_access_token
 from app.main import app
-from app.models.ai import AiLog
+from app.models.ai import AiLog, AiSettings
 from app.models.attendance import Attendance, DayStatus
 from app.models.company import Company
 from app.models.employee import Employee, EmployeeStatus
@@ -62,6 +62,13 @@ class FakeLLM:
         if isinstance(step, Exception):
             raise step
         return step
+
+
+@pytest.fixture(autouse=True)
+def names_shared(db_session):
+    """These tests look at the data itself. Hiding names (the default) has its own file, test_ai_privacy.py."""
+    db_session.add(AiSettings(id=1, share_employee_names=True))
+    db_session.commit()
 
 
 @pytest.fixture()

@@ -1,17 +1,41 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends
+from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.database import get_db, Base, engine, SessionLocal
 import app.models  # noqa: F401
-from app.routes import setup, auth, settings
+from app.config import Settings
+from app.config import settings as app_settings
+from app.core.headers import SecurityHeadersMiddleware
+from app.database import Base, SessionLocal, engine, get_db
+from app.routes import (
+    ai, attendance, audit, auth, comms, corrections, dashboard, employees, leave, mfa, payroll, settings, setup, users,
+)
+from app.routes.leave_config import holidays_router, leave_types_router
 from app.routes.org import departments_router, designations_router
 from app.services import setup_service
-from app.routes.leave_config import leave_types_router, holidays_router
-from app.routes import setup, auth, settings, users, employees, attendance, corrections, leave, payroll, audit, comms, dashboard, ai
 
+ROUTERS = [
+    setup.router, auth.router, mfa.router, settings.router, departments_router, designations_router,
+    leave_types_router, holidays_router, users.router, employees.router, attendance.router, corrections.router,
+    leave.router, payroll.router, audit.router, comms.notifications_router, comms.announcements_router,
+    dashboard.router, ai.router,
+]
+
+health_router = APIRouter()
+
+
+@health_router.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+
+@health_router.get("/health/db")
+def health_db(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"database": "connected"}
 
 
 @asynccontextmanager
@@ -23,32 +47,25 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="HCM Lite API", lifespan=lifespan)
-app.include_router(setup.router)
-app.include_router(auth.router)
-app.include_router(settings.router)
-app.include_router(departments_router)
-app.include_router(designations_router)
-app.include_router(leave_types_router)
-app.include_router(holidays_router)
-app.include_router(users.router)
-app.include_router(employees.router)
-app.include_router(attendance.router)
-app.include_router(corrections.router)
-app.include_router(leave.router)
-app.include_router(payroll.router)
-app.include_router(audit.router)
-app.include_router(comms.notifications_router)
-app.include_router(comms.announcements_router)
-app.include_router(dashboard.router)
-app.include_router(ai.router)
+def create_app(cfg: Settings = app_settings) -> FastAPI:
+    docs = {} if cfg.docs_enabled else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    api = FastAPI(title="HCM Lite API", lifespan=lifespan, **docs)
+    for router in [*ROUTERS, health_router]:
+        api.include_router(router)
 
-@app.get("/health")
-def health_check():
-    return {"status": "ok"}
+    if cfg.cors_origins:
+        api.add_middleware(
+            CORSMiddleware,
+            allow_origins=cfg.cors_origins,
+            allow_credentials=False,  # login tokens travel in a header, so cookies are never needed
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-Setup-Token"],
+            expose_headers=["Content-Disposition", "Retry-After"],
+            max_age=600,
+        )
+    # Added last, so it is the outermost layer and covers CORS answers too
+    api.add_middleware(SecurityHeadersMiddleware, https_only=cfg.APP_ENV == "production")
+    return api
 
 
-@app.get("/health/db")
-def health_db(db: Session = Depends(get_db)):
-    db.execute(text("SELECT 1"))
-    return {"database": "connected"}
+app = create_app()

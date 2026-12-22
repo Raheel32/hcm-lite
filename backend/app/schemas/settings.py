@@ -37,3 +37,11 @@ class SettingsUpdate(SettingsBase):
 class SettingsOut(SettingsBase):
     model_config = ConfigDict(from_attributes=True)
     updated_at: datetime | None = None
+
+
+class AiSettingsIn(BaseModel):
+    share_employee_names: bool
+
+
+class AiSettingsOut(AiSettingsIn):
+    pass

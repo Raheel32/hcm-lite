@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/client.js";
 import { useApi } from "../../api/useApi.js";
 import { Card, DashboardSkeleton, LoadError, PageHeader } from "../../components/cards.jsx";
+import { CheckField } from "../../components/forms.jsx";
 import { Alert, Button, Field } from "../../components/ui.jsx";
 import { timeAgo } from "../../lib/format.js";
 
@@ -13,7 +14,43 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState(""); // kept here: the form starts afresh from the saved values
   if (error) return <LoadError error={error} onRetry={reload} />;
   if (!data) return <DashboardSkeleton />;
-  return <SettingsForm key={data.updated_at ?? "new"} saved={data} notice={notice} setNotice={setNotice} onSaved={() => { setNotice("Settings saved."); reload(); }} />;
+  return (
+    <div className="space-y-space-lg">
+      <SettingsForm key={data.updated_at ?? "new"} saved={data} notice={notice} setNotice={setNotice} onSaved={() => { setNotice("Settings saved."); reload(); }} />
+      <AiPrivacy />
+    </div>
+  );
+}
+
+// Saves on its own, right when the box is changed
+function AiPrivacy() {
+  const { data, error, reload } = useApi("/settings/ai");
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  async function change(e) {
+    const share_employee_names = e.target.checked;
+    setBusy(true);
+    setSaveError("");
+    try {
+      await api("/settings/ai", { method: "PUT", body: { share_employee_names } });
+      reload();
+    } catch (err) {
+      setSaveError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="AI assistant" subtitle="What may be sent to the outside AI service. Saved as soon as you change it.">
+      {(error || saveError) && <div className="mb-space-md"><Alert>{saveError || error.message}</Alert></div>}
+      {data && (
+        <CheckField label="Share employee names" checked={data.share_employee_names} disabled={busy} onChange={change}
+          hint="Off: the service sees labels such as PERSON_1, and you still see the real names. Codes, departments and numbers are sent either way, and so is a first name or nickname someone types." />
+      )}
+    </Card>
+  );
 }
 
 function SettingsForm({ saved, notice, setNotice, onSaved }) {

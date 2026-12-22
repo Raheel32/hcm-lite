@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String
 
 from app.database import Base
 
@@ -24,3 +24,12 @@ class AiLog(Base):
     created_at = Column(
         DateTime(timezone=True), nullable=False, index=True, default=lambda: datetime.now(timezone.utc)
     )
+
+
+class AiSettings(Base):
+    """One row (id 1): what may be sent to the AI provider. Its own table, so no existing table changes."""
+
+    __tablename__ = "ai_settings"
+
+    id = Column(Integer, primary_key=True, autoincrement=False)
+    share_employee_names = Column(Boolean, nullable=False, default=False)

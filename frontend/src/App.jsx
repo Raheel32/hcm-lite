@@ -7,6 +7,7 @@ import AppLayout from "./components/AppLayout.jsx";
 import SetupPage from "./pages/SetupPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ChangePasswordPage from "./pages/ChangePasswordPage.jsx";
+import TwoStepPage from "./pages/TwoStepPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ComingSoonPage from "./pages/ComingSoonPage.jsx";
 import OrganizationPage from "./pages/OrganizationPage.jsx";
@@ -74,9 +75,20 @@ export default function App() {
     );
   }
 
+  // This system may ask the Admin for two-step login first. The server blocks everything else until then.
+  if (user.mfa_setup_required) {
+    return (
+      <Routes>
+        <Route path="/two-step" element={<TwoStepPage />} />
+        <Route path="*" element={<Navigate to="/two-step" replace />} />
+      </Routes>
+    );
+  }
+
   return (
     <Routes>
       <Route path="/change-password" element={<ChangePasswordPage />} />
+      {user.role === "admin" && <Route path="/two-step" element={<TwoStepPage />} />}
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
         <Route element={<Only roles={["admin", "hr"]} />}>

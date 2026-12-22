@@ -3,7 +3,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.models.user import User, Role
-from app.services import session_service
+from app.services import mfa_service, session_service
 from app.core.security import decode_access_token
 from app.database import get_db
 
@@ -42,10 +42,12 @@ def get_token_user(
     return user
 
 
-def get_current_user(user: User = Depends(get_token_user)) -> User:
-    """The normal guard: blocks users who still have a temporary password."""
+def get_current_user(user: User = Depends(get_token_user), db: Session = Depends(get_db)) -> User:
+    """The normal guard: blocks users who still have a temporary password, and an Admin who must set up two-step login."""
     if user.must_change_password:
         raise HTTPException(status_code=403, detail="Password change required")
+    if mfa_service.setup_required(db, user):
+        raise HTTPException(status_code=403, detail="Two-step login setup required")
     return user
 
 def require_roles(*allowed: Role):

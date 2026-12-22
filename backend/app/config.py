@@ -31,6 +31,16 @@ class Settings(BaseSettings):
     # because anyone can fake that header unless a proxy you control adds it.
     TRUSTED_PROXY_COUNT: int = Field(default=0, ge=0, le=5)
 
+    # Browser addresses that may call this API from another site, separated by commas,
+    # for example https://hr.example.com. Empty means none (fine when the web app shares the API's address).
+    CORS_ORIGINS: str = ""
+
+    # Interactive API pages (/docs, /redoc, /openapi.json). Not set: on, except in production.
+    ENABLE_API_DOCS: bool | None = None
+
+    # Must the Admin use two-step login? Not set: only in production.
+    ADMIN_MFA_REQUIRED: bool | None = None
+
     # AI assistant: any OpenAI-compatible chat API that supports tool calling.
     # The key lives only in this backend environment, the browser never sees it.
     AI_API_KEY: str = ""
@@ -41,6 +51,29 @@ class Settings(BaseSettings):
 
     # hide_input_in_errors: a configuration error must never print the secret values it was given
     model_config = SettingsConfigDict(env_file=".env", hide_input_in_errors=True)
+
+    @property
+    def docs_enabled(self) -> bool:
+        return self.APP_ENV != "production" if self.ENABLE_API_DOCS is None else self.ENABLE_API_DOCS
+
+    @property
+    def admin_mfa_required(self) -> bool:
+        return self.APP_ENV == "production" if self.ADMIN_MFA_REQUIRED is None else self.ADMIN_MFA_REQUIRED
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip().rstrip("/") for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def check_cors_origins(self):
+        for origin in self.cors_origins:
+            parts = urlsplit(origin)
+            exact = parts.scheme in ("http", "https") and parts.hostname and "*" not in origin and "@" not in origin
+            if not exact or origin != f"{parts.scheme}://{parts.netloc}":
+                raise ValueError("CORS_ORIGINS must list exact addresses such as https://hr.example.com (no * and no path)")
+            if self.APP_ENV == "production" and parts.scheme != "https":
+                raise ValueError("CORS_ORIGINS must use https in production")
+        return self
 
     @model_validator(mode="after")
     def check_production_safety(self):

@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.security import AuthAttempt
 
-LOGIN, PASSWORD, SETUP = "login", "password", "setup"
+LOGIN, PASSWORD, SETUP, MFA = "login", "password", "setup", "mfa"
 
 
 class Throttled(Exception):
@@ -121,6 +121,21 @@ def record_password_failure(db: Session, ip: str, user_id: int) -> None:
 
 def clear_password_failures(db: Session, ip: str, user_id: int) -> None:
     _clear(db, PASSWORD, ip, f"user:{user_id}")
+
+
+# ---------- two-step login codes (someone who already knows the password guessing the code) ----------
+
+def check_mfa(db: Session, ip: str, user_id: int) -> None:
+    limit = settings.LOGIN_MAX_FAILED_PER_ACCOUNT_AND_IP
+    _check(db, MFA, ip, f"user:{user_id}", limit, 0, 2 * limit)
+
+
+def record_mfa_failure(db: Session, ip: str, user_id: int) -> None:
+    _record(db, MFA, ip, f"user:{user_id}")
+
+
+def clear_mfa_failures(db: Session, ip: str, user_id: int) -> None:
+    _clear(db, MFA, ip, f"user:{user_id}")
 
 
 # ---------- first-run setup token ----------

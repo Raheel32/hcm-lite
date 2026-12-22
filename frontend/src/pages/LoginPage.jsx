@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Alert, Button, Field, Icon, Logo } from "../components/ui.jsx";
+import { CodeField } from "./TwoStepPage.jsx";
 
 // What the app really does: no invented numbers or certifications on the sign-in page
 const FEATURES = [
@@ -11,10 +12,12 @@ const FEATURES = [
 ];
 
 export default function LoginPage({ setupEmail = "" }) {
-  const { login } = useAuth();
+  const { login, finishLogin } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(setupEmail);
   const [password, setPassword] = useState("");
+  const [mfaToken, setMfaToken] = useState(""); // set after a correct password when a code is still needed
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -23,13 +26,25 @@ export default function LoginPage({ setupEmail = "" }) {
     setError("");
     setBusy(true);
     try {
-      const me = await login(email, password);
-      navigate(me.must_change_password ? "/change-password" : "/", { replace: true });
+      if (mfaToken) await finishLogin(mfaToken, code);
+      else {
+        const res = await login(email, password);
+        if (res.mfaToken) { setMfaToken(res.mfaToken); return; }
+      }
+      navigate("/", { replace: true }); // App.jsx sends people on if something must be set up first
     } catch (err) {
       setError(err.message);
+      setCode("");
+      if (mfaToken && err.status === 401) startOver(); // the second step waits 5 minutes at most
     } finally {
       setBusy(false);
     }
+  }
+
+  function startOver() {
+    setMfaToken("");
+    setPassword("");
+    setCode("");
   }
 
   return (
@@ -66,27 +81,32 @@ export default function LoginPage({ setupEmail = "" }) {
         <section className="flex flex-col justify-center gap-space-lg p-space-lg sm:p-space-xl lg:col-span-7 lg:px-16 lg:py-16">
           <div className="lg:hidden"><Logo /></div>
           <div>
-            <h2 className="text-headline-md text-on-surface">Sign in to HCM Lite</h2>
-            <p className="mt-1 text-body-lg text-on-surface-variant">Enter your work email and password to open your dashboard.</p>
+            <h2 className="text-headline-md text-on-surface">{mfaToken ? "Enter your code" : "Sign in to HCM Lite"}</h2>
+            <p className="mt-1 text-body-lg text-on-surface-variant">{mfaToken ? "Open your authenticator app and enter the 6-digit code for HCM Lite." : "Enter your work email and password to open your dashboard."}</p>
           </div>
 
-          {setupEmail && <Alert tone="success" title="Setup complete">Sign in with the Admin account you just created.</Alert>}
+          {setupEmail && !mfaToken && <Alert tone="success" title="Setup complete">Sign in with the Admin account you just created.</Alert>}
           {error && <Alert onClose={() => setError("")}>{error}</Alert>}
 
           <form onSubmit={submit} className="space-y-space-md">
-            <Field id="email" label="Work email" type="email" icon="mail" autoComplete="username"
-              placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <Field id="password" label="Password" type="password" icon="lock" autoComplete="current-password"
-              value={password} onChange={(e) => setPassword(e.target.value)} required />
+            {mfaToken ? <CodeField recovery value={code} onChange={setCode} label="Code" hint="No phone? Enter one of your recovery codes instead." /> : (
+              <>
+                <Field id="email" label="Work email" type="email" icon="mail" autoComplete="username"
+                  placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Field id="password" label="Password" type="password" icon="lock" autoComplete="current-password"
+                  value={password} onChange={(e) => setPassword(e.target.value)} required />
+              </>
+            )}
             <Button type="submit" size="lg" disabled={busy} iconRight={busy ? undefined : "arrow_forward"} className="w-full">
               {busy ? "Signing in…" : "Sign in"}
             </Button>
+            {mfaToken && <Button type="button" variant="soft" size="lg" className="w-full" onClick={() => { setError(""); startOver(); }}>Back</Button>}
           </form>
 
-          <Alert tone="info" title="First time signing in?">
+          {!mfaToken && <Alert tone="info" title="First time signing in?">
             Use the temporary password you were given. You will be asked to choose your own right after.
             Forgot your password? Ask your HR team or Admin to reset it.
-          </Alert>
+          </Alert>}
         </section>
       </div>
     </main>

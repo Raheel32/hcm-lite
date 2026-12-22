@@ -12,6 +12,8 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60
 ISSUER = "hcm-lite"
 AUDIENCE = "hcm-lite-api"
 TOKEN_TYPE = "access"
+MFA_TOKEN_TYPE = "mfa"  # proves only that the password was right; opens nothing by itself
+MFA_TOKEN_EXPIRE_MINUTES = 5
 REQUIRED_CLAIMS = ["exp", "iat", "iss", "aud", "sub", "typ", "ver", "jti"]
 
 
@@ -21,23 +23,40 @@ def create_access_token(user_id: int, role: str, token_version: int = 0) -> str:
     token_version is the user's current session number: changing or resetting a password raises it,
     which makes every token issued earlier stop working.
     """
+    return _create_token(user_id, role, token_version, TOKEN_TYPE, ACCESS_TOKEN_EXPIRE_MINUTES)
+
+
+def create_mfa_token(user_id: int, role: str, token_version: int = 0) -> str:
+    """Handed out after a correct password when a code is still needed. Only the second step accepts it."""
+    return _create_token(user_id, role, token_version, MFA_TOKEN_TYPE, MFA_TOKEN_EXPIRE_MINUTES)
+
+
+def _create_token(user_id: int, role: str, token_version: int, token_type: str, minutes: int) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "iss": ISSUER,
         "aud": AUDIENCE,
         "sub": str(user_id),
         "role": role,  # for information only: the server always reads the real role from the database
-        "typ": TOKEN_TYPE,
+        "typ": token_type,
         "ver": token_version,
         "jti": secrets.token_hex(8),
         "iat": now,
-        "exp": now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+        "exp": now + timedelta(minutes=minutes),
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
 def decode_access_token(token: str):
     """Return the token's data, or None if it is fake, expired, tampered with, or not an access token for this app."""
+    return _decode_token(token, TOKEN_TYPE)
+
+
+def decode_mfa_token(token: str):
+    return _decode_token(token, MFA_TOKEN_TYPE)
+
+
+def _decode_token(token: str, token_type: str):
     try:
         payload = jwt.decode(
             token,
@@ -50,7 +69,7 @@ def decode_access_token(token: str):
         )
     except jwt.PyJWTError:
         return None
-    if payload.get("typ") != TOKEN_TYPE or not isinstance(payload.get("ver"), int):
+    if payload.get("typ") != token_type or not isinstance(payload.get("ver"), int):
         return None
     return payload
 

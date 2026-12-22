@@ -27,7 +27,7 @@ dashboard summary, policy questions).
 **Not done yet:** CSV import and export, camera attendance, and the optional
 bonus items (attrition risk score, absence anomaly flags, late-penalty rule, PWA).
 
-**Security hardening is in progress.** Done: protected first-run setup, sign-in rate limiting, a stronger password policy, strict production settings, and ending sessions after a password change or reset. Still planned: security headers and cache rules for payroll responses, hiding the API docs in production, a CORS allow-list, a setting for sharing employee names with the AI provider, and Admin multi-factor login. Do not put real employee data into a public deployment until these are finished.
+**Security hardening is done in the app:** protected first-run setup, sign-in rate limiting, a strong password policy, strict production settings, sessions that end after a password change or reset, two-step login for the Admin, security headers, a CORS allow-list, hidden API docs in production, and employee names kept from the AI provider by default. Before real employee data goes online, work through [Before you go online](#before-you-go-online).
 
 ## Run it locally
 
@@ -74,7 +74,8 @@ so no CORS setup is needed. If the API runs elsewhere, set `API_PROXY_TARGET` (f
 ## Create the first Admin
 
 1. If `SETUP_TOKEN` is set in your `.env` (it is required in production), you need it for this step.
-   In `/docs`, open `POST /setup`, fill in the `x-setup-token` field, and send the company name and the Admin account:
+   The web app asks for it on the first-run screen. Without the web app, open `POST /setup` in `/docs` (not available in
+   production), fill in the `x-setup-token` field, and send the company name and the Admin account:
    ```json
    {"company_name": "My Company", "admin_email": "admin@example.com", "admin_password": "a long passphrase of your own"}
    ```
@@ -88,6 +89,22 @@ so no CORS setup is needed. If the API runs elsewhere, set `API_PROXY_TARGET` (f
 
 Changing a password ends every other session of that person, and the change-password response returns a fresh token
 so the person stays signed in. Admin password resets and deactivating a login end sessions too.
+
+## Two-step login for the Admin
+
+The Admin can turn it on with the shield button at the top of the web app: scan the QR code with an authenticator app
+(Google Authenticator, Microsoft Authenticator, Authy), enter one code, and save the 10 recovery codes. In production it is
+**required** by default, and the Admin cannot open anything else until it is set up. To switch that off, for example for a
+demo with test data, set `ADMIN_MFA_REQUIRED=false`.
+
+Lost the phone: sign in with a recovery code, turn two-step login off, and turn it on with the new phone.
+Lost the recovery codes too: run this on the server, in the `backend` folder:
+
+```
+python -m app.reset_mfa admin@example.com
+```
+
+Changing `SECRET_KEY` also makes the authenticator codes stop working. Recovery codes and the command above still work.
 
 ## Set the AI key
 
@@ -108,6 +125,10 @@ about 20 requests per user per hour, every call is logged in `ai_logs`, and answ
 "AI-generated" label. The AI can only read data through the same services and permission checks
 as the normal screens, and it never saves anything.
 
+Employee names are **not** sent to the provider unless the Admin allows it in Company Settings. The provider sees labels such
+as `PERSON_1`, and the server puts the names back into the answer. Employee codes, departments and numbers are sent, and so is
+a first name or nickname that someone types.
+
 ## Settings reference
 
 | Variable | Required | Default | Meaning |
@@ -121,6 +142,9 @@ as the normal screens, and it never saves anything.
 | `LOGIN_MAX_FAILED_PER_ACCOUNT` | no | `20` | Failed sign-ins for one account, any address |
 | `LOGIN_LOCKOUT_MINUTES` | no | `15` | Length of the counting window and the wait |
 | `TRUSTED_PROXY_COUNT` | no | `0` | Reverse proxies you control in front of the app (Render: 1) |
+| `ADMIN_MFA_REQUIRED` | no | only in production | Must the Admin set up two-step login? |
+| `CORS_ORIGINS` | if the web app has another address | empty | Exact addresses that may call the API, separated by commas |
+| `ENABLE_API_DOCS` | no | off in production | Shows `/docs`, `/redoc` and `/openapi.json` |
 | `TIMEZONE` | no | `Asia/Karachi` | Office time zone |
 | `AI_API_KEY` | no | empty | Turns the AI on when set |
 | `AI_BASE_URL` | no | Groq | OpenAI-compatible endpoint |
@@ -139,7 +163,21 @@ as the normal screens, and it never saves anything.
 - **First-run setup** is protected by `SETUP_TOKEN` and can only ever succeed once, even with simultaneous requests.
 - **Production mode** (`APP_ENV=production`) refuses to start with a weak or placeholder `SECRET_KEY`, a database
   address without TLS, or an unprotected, uninitialised system.
+- **Two-step login** codes work once, wrong ones are rate limited, and the password alone opens nothing. The secret is worked
+  out from `SECRET_KEY` and a random value, so a leaked database cannot produce codes. Recovery codes are stored as hashes.
+- **Answers** carry `Cache-Control: no-store`, so salaries and payslips do not stay in a cache, plus headers against framing,
+  content sniffing and leaking addresses. Production adds HSTS.
+- **Other websites** cannot call the API unless their exact address is in `CORS_ORIGINS`. Wildcards are refused.
 - Secrets are never committed: `.env` is ignored and only `.env.example` is in the repository.
+
+### Before you go online
+
+- Set `APP_ENV=production`, a new random `SECRET_KEY`, `SETUP_TOKEN`, and `TRUSTED_PROXY_COUNT` for your host.
+- If the web app has its own address, set `CORS_ORIGINS` (backend) and `VITE_API_URL` (frontend).
+- Have the web app's host send its own headers (HTTPS only, no framing, a content security policy). The API's headers do not
+  cover the web pages.
+- Set up two-step login as Admin, and keep the recovery codes somewhere safe.
+- Turn on database backups with your provider, and try restoring one.
 
 ## Tests
 

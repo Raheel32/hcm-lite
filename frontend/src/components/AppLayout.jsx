@@ -110,6 +110,11 @@ export default function AppLayout() {
             <Link to="/change-password" className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" aria-label="Change password" title="Change password">
               <Icon name="key" className="text-[20px]" />
             </Link>
+            {user.role === "admin" && (
+              <Link to="/two-step" className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" aria-label="Two-step login" title="Two-step login">
+                <Icon name="shield" className="text-[20px]" />
+              </Link>
+            )}
             <button onClick={logout} className="rounded-full p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" aria-label="Sign out" title="Sign out">
               <Icon name="logout" className="text-[20px]" />
             </button>

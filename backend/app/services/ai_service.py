@@ -15,7 +15,7 @@ from app.core import clock
 from app.models.ai import AiLog
 from app.models.user import Role, User
 from app.schemas.ai import LABEL
-from app.services import ai_prompts, ai_tools, audit_service, dashboard_service
+from app.services import ai_privacy, ai_prompts, ai_tools, audit_service, dashboard_service
 from app.services import employee_service, leave_service, settings_service
 from app.services.ai_client import AiProviderError, AiTimeout
 from app.models.user import User as UserModel
@@ -169,10 +169,11 @@ def _tool_content(result: dict) -> str:
 
 def chat(db: Session, user: User, llm, message: str, history: list) -> dict:
     def work(call: CallInfo) -> dict:
+        shield = ai_privacy.NameShield(db)
         tools = ai_tools.definitions_for(user.role)
-        messages = [{"role": "system", "content": ai_prompts.chat_system_prompt(db, user)}]
-        messages += [{"role": turn.role, "content": turn.content} for turn in history]
-        messages.append({"role": "user", "content": message})
+        messages = [{"role": "system", "content": ai_prompts.chat_system_prompt(db, user, names_hidden=shield.active)}]
+        messages += [{"role": turn.role, "content": shield.hide(turn.content)} for turn in history]
+        messages.append({"role": "user", "content": shield.hide(message)})
 
         for round_number in range(MAX_TOOL_ROUNDS):
             reply = call.complete(llm, messages, tools)
@@ -182,7 +183,7 @@ def chat(db: Session, user: User, llm, message: str, history: list) -> dict:
                 if not answer:
                     raise AiProviderError("the model returned an empty answer")
                 return {
-                    "answer": answer[:MAX_ANSWER_CHARS],
+                    "answer": shield.restore(answer)[:MAX_ANSWER_CHARS],
                     "ai_generated": True,
                     "label": LABEL,
                     "tools_used": list(dict.fromkeys(call.tools_called)),
@@ -205,9 +206,9 @@ def chat(db: Session, user: User, llm, message: str, history: list) -> dict:
                 ],
             })
             for p in prepared:
-                result = ai_tools.run_tool(db, user, p["name"], p["arguments"])
+                result = ai_tools.run_tool(db, user, p["name"], shield.restore(p["arguments"], inside_json=True))
                 call.tools_called.append(p["name"][:60])
-                messages.append({"role": "tool", "tool_call_id": p["id"], "content": _tool_content(result)})
+                messages.append({"role": "tool", "tool_call_id": p["id"], "content": _tool_content(shield.hide_in(result))})
         raise AiProviderError("too many tool rounds")
 
     return run_ai_call(db, user, "chat", message, llm, work)
@@ -276,9 +277,10 @@ def smart_leave(db: Session, user: User, llm, text: str) -> dict:
     types_by_name = {leave_type.name.lower(): leave_type for leave_type in types}
 
     def work(call: CallInfo) -> dict:
+        shield = ai_privacy.NameShield(db)
         messages = [
             {"role": "system", "content": ai_prompts.smart_leave_system_prompt(db)},
-            {"role": "user", "content": text},
+            {"role": "user", "content": shield.hide(text)},
         ]
         problem = None
         for _attempt in range(2):  # one try and one retry, as the brief says
@@ -308,7 +310,7 @@ def smart_leave(db: Session, user: User, llm, text: str) -> dict:
                     "leave_type": leave_type.name,
                     "start_date": start,
                     "end_date": end,
-                    "reason": reason,
+                    "reason": shield.restore(reason),
                     "working_days": info["working_days"] if info else None,
                     "available_before": info["available_before"] if info else None,
                     "available_after": info["available_after"] if info else None,
@@ -328,7 +330,7 @@ _NUMBER = re.compile(r"\d+(?:[,.]\d+)*")
 
 def numbers_in(text: str) -> set[float]:
     found = set()
-    for token in _NUMBER.findall(text):
+    for token in _NUMBER.findall(ai_privacy.LABEL.sub("", text)):  # the 1 in PERSON_1 is not a number from the data
         try:
             found.add(round(float(token.replace(",", "")), 2))
         except ValueError:
@@ -379,7 +381,8 @@ def summarize_dashboard(db: Session, user: User, llm, dashboard, date_from, date
     if data["kpis"]["headcount"] == 0:
         return _summary_response(kind, result_range, [], True, MSG_NO_DATA)
 
-    source = audit_service.clean({key: data[key] for key in keys})
+    shield = ai_privacy.NameShield(db)
+    source = shield.hide_in(audit_service.clean({key: data[key] for key in keys}))
     source_text = json.dumps(source)
     allowed = numbers_in(source_text)
     allowed |= {round(n) for n in allowed} | {round(n, 1) for n in allowed}
@@ -403,7 +406,7 @@ def summarize_dashboard(db: Session, user: User, llm, dashboard, date_from, date
                     {"role": "user", "content": f"That answer was not valid: {problem}. Reply again with ONLY the JSON object."},
                 ]
                 continue
-            return _summary_response(kind, result_range, bullets, False, None)
+            return _summary_response(kind, result_range, [shield.restore(b) for b in bullets], False, None)
         call.status, call.error = "invalid_output", (problem or "unusable answer")[:200]
         return _summary_response(kind, result_range, [], True, MSG_SUMMARY_FALLBACK)
 
