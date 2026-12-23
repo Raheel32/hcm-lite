@@ -4,6 +4,7 @@ import { Avatar, Card, DashboardSkeleton, Empty, KpiCard, LoadError, PageHeader,
 import { BarList, Columns } from "../../components/charts.jsx";
 import { Alert } from "../../components/ui.jsx";
 import { formatDay, formatNumber, formatOfficeTime, formatPercent, plural } from "../../lib/format.js";
+import { WarningRow } from "../InsightsPage.jsx";
 import { AiSummary, Announcements, Filters, useFilters } from "./shared.jsx";
 
 const ATTENDANCE = [
@@ -51,6 +52,7 @@ function Content({ data, filters }) {
           note={`${plural(pending.leave, "leave request")}, ${plural(pending.corrections, "correction")}`} />
       </div>
 
+      <NeedsAttention department={filters.department} />
       <AiSummary dashboard="hr" filters={filters} />
 
       <div className="grid gap-space-lg lg:grid-cols-3">
@@ -128,6 +130,19 @@ function Content({ data, filters }) {
       <LeaveUse rows={data.leave_utilization} year={data.leave_year} />
       <Card title="Announcements" subtitle="Active company posts"><Announcements items={data.announcements} /></Card>
     </>
+  );
+}
+
+// The first absence warnings. Hidden when there are none, so the dashboard stays short.
+function NeedsAttention({ department }) {
+  const { data } = useApi(`/insights${department ? `?department_id=${department}` : ""}`);
+  if (!data?.warnings.length) return null;
+  const total = data.warnings.length;
+  return (
+    <Card title="Needs attention" subtitle="Unusual absences and lateness" action={<Pill tone="amber">{plural(total, "warning")}</Pill>}>
+      <ul className="space-y-space-sm">{data.warnings.slice(0, 3).map((w) => <WarningRow key={`${w.employee.id}-${w.kind}`} warning={w} />)}</ul>
+      <p className="mt-space-md text-title-sm text-primary"><Link to={`/insights${department ? `?department_id=${department}` : ""}`} className="hover:underline">{total > 3 ? `See all ${total}` : "Open people insights"}</Link></p>
+    </Card>
   );
 }
 

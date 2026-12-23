@@ -11,7 +11,7 @@ from app.config import settings as app_settings
 from app.core.headers import SecurityHeadersMiddleware
 from app.database import Base, SessionLocal, engine, get_db
 from app.routes import (
-    ai, attendance, audit, auth, comms, corrections, dashboard, employees, leave, mfa, pay_extras, payroll, settings, setup, users,
+    ai, attendance, audit, auth, comms, corrections, dashboard, employees, insights, leave, mfa, pay_extras, payroll, settings, setup, users,
 )
 from app.routes.leave_config import holidays_router, leave_types_router
 from app.routes.org import departments_router, designations_router
@@ -21,7 +21,7 @@ ROUTERS = [
     setup.router, auth.router, mfa.router, settings.router, departments_router, designations_router,
     leave_types_router, holidays_router, users.router, employees.router, attendance.router, corrections.router,
     leave.router, payroll.router, pay_extras.router, audit.router, comms.notifications_router, comms.announcements_router,
-    dashboard.router, ai.router,
+    dashboard.router, insights.router, ai.router,
 ]
 
 health_router = APIRouter()

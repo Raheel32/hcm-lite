@@ -7,6 +7,7 @@ const PAGES = [
   ["Employee Directory", "/employees", "Employee directory"],
   ["Attendance Board", "/attendance", "Attendance board"],
   ["Leave Approvals", "/leave", "Leave approvals"],
+  ["People Insights", "/insights", "People insights"],
   ["Organization Setup", "/organization", "Organization setup"],
   ["Payroll Drafts", "/payroll", "Payroll"],
   ["Payslips", "/payslips", "Payslips"],

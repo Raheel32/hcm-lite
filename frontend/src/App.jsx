@@ -22,6 +22,7 @@ import PayslipsPage from "./pages/payroll/PayslipsPage.jsx";
 import RunPage from "./pages/payroll/RunPage.jsx";
 import RunsPage from "./pages/payroll/RunsPage.jsx";
 import AnnouncementsPage from "./pages/AnnouncementsPage.jsx";
+import InsightsPage from "./pages/InsightsPage.jsx";
 import AuditPage from "./pages/admin/AuditPage.jsx";
 import SettingsPage from "./pages/admin/SettingsPage.jsx";
 import UsersPage from "./pages/admin/UsersPage.jsx";
@@ -117,6 +118,7 @@ export default function App() {
           <Route path="/employees" element={<DirectoryPage />} />
           <Route path="/employees/:id" element={<ProfilePage />} />
           <Route path="/attendance/employees/:id" element={<EmployeeAttendancePage />} />
+          <Route path="/insights" element={<InsightsPage />} />
           <Route path="/payroll" element={<RunsPage />} />
           <Route path="/payroll/:id" element={<RunPage />} />
         </Route>

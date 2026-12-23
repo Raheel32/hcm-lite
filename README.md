@@ -21,11 +21,10 @@ comes from what people do in the app.
 login and roles, organization setup (settings, departments, designations, leave types, holidays),
 employees with automatic logins, CSV import and export, attendance with corrections, leave with approval, payroll with
 tax tables, late penalty, bonuses, deductions, loans and payslip PDFs (Admin finalizes and locks), audit log, notifications, announcements,
-Admin / HR / Employee dashboards, and the AI assistant (chat with tools, smart leave,
+Admin / HR / Employee dashboards, absence warnings and attrition risk, and the AI assistant (chat with tools, smart leave,
 dashboard summary, policy questions).
 
-**Not done yet:** camera attendance, absence warnings, attrition risk score, phone app (PWA), email notifications,
-employee documents and Urdu.
+**Not done yet:** camera attendance, phone app (PWA), email notifications, employee documents and Urdu.
 
 **Security hardening is done in the app:** protected first-run setup, sign-in rate limiting, a strong password policy, strict production settings, sessions that end after a password change or reset, two-step login for the Admin, security headers, a CORS allow-list, hidden API docs in production, and employee names kept from the AI provider by default. Before real employee data goes online, work through [Before you go online](#before-you-go-online).
 
@@ -128,6 +127,16 @@ It prints a temporary password once. Two-step login stays on, and everyone signe
 - Deductions and loans never take more than the pay, so an installment can use up the whole salary. Choose it with care.
 - When a rule, bonus, deduction or loan changes after a draft was calculated, the draft is marked as out of date and cannot be
   finalized until HR recalculates it. Finalized payslips never change.
+
+## People insights
+
+HR and the Admin see absence warnings (days in a row, the same weekday, next to weekends, often late) and an attrition risk
+score from 0 to 100. The page explains every point.
+
+- They are plain rules in `insights_service.py`, not machine learning and not AI. Nothing is sent to the AI service.
+- Approved leave (sick leave included) and gender are never used.
+- Days count from a person's first check-in, and a score needs 20 finished working days.
+- Use them as a reason to talk to someone, never alone to decide about pay, a contract or a dismissal.
 
 ## Import and export CSV files
 

@@ -1,6 +1,7 @@
 // Sidebar sections per role, following the Stitch admin dashboard design.
 // The server still checks every request; this only decides what is shown.
 const dashboard = { to: "/", label: "Dashboard", icon: "grid_view" };
+const insights = { to: "/insights", label: "People Insights", icon: "trending_down" };
 const announcements = { to: "/announcements", label: "Announcements", icon: "campaign" };
 
 export const NAV = {
@@ -10,6 +11,7 @@ export const NAV = {
       { to: "/employees", label: "Employee Directory", icon: "group" },
       { to: "/attendance", label: "Attendance Board", icon: "co_present" },
       { to: "/leave", label: "Leave Requests", icon: "event_available" },
+      insights,
       { to: "/organization", label: "Organization Setup", icon: "schema" },
     ] },
     { title: "Finance", items: [
@@ -28,6 +30,7 @@ export const NAV = {
       { to: "/employees", label: "Employee Directory", icon: "group" },
       { to: "/attendance", label: "Attendance Board", icon: "co_present" },
       { to: "/leave", label: "Leave Approvals", icon: "event_available" },
+      insights,
       { to: "/organization", label: "Organization Setup", icon: "schema" },
     ] },
     { title: "Finance", items: [
