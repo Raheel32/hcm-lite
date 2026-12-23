@@ -7,6 +7,9 @@ from app.services import audit_service as audit
 from app.services import session_service
 
 
+BULK_ROUNDS = 8  # hashing 200 temporary passwords at full strength would take minutes on a small server
+
+
 class EmailTaken(Exception):
     pass
 
@@ -27,7 +30,7 @@ def email_exists(db: Session, email: str) -> bool:
     return db.query(User).filter(User.email == email.lower()).first() is not None
 
 
-def add_login(db: Session, email: str, role: Role) -> tuple[User, str]:
+def add_login(db: Session, email: str, role: Role, bulk: bool = False) -> tuple[User, str]:
     """Create a user with a temporary password (not committed yet).
     Phase 3 uses this too, so registering an employee and creating the login can be one transaction."""
     if email_exists(db, email):
@@ -35,7 +38,7 @@ def add_login(db: Session, email: str, role: Role) -> tuple[User, str]:
     temp_password = generate_temp_password()
     user = User(
         email=email.lower(),
-        password_hash=hash_password(temp_password),
+        password_hash=hash_password(temp_password, BULK_ROUNDS) if bulk else hash_password(temp_password),
         role=role,
         is_active=True,
         must_change_password=True,

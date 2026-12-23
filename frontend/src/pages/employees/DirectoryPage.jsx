@@ -4,6 +4,7 @@ import { useApi } from "../../api/useApi.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { Avatar, Empty, KpiCard, LoadError, PageHeader, Select } from "../../components/cards.jsx";
 import { IconButton, Pager, SearchBox, TD, TH } from "../../components/forms.jsx";
+import DownloadButton from "../../components/DownloadButton.jsx";
 import { Button } from "../../components/ui.jsx";
 import { formatDay, formatNumber } from "../../lib/format.js";
 import { DATE, StatusPill } from "./shared.jsx";
@@ -19,8 +20,9 @@ export default function DirectoryPage() {
   const offset = Math.max(0, Number(filter("offset")) || 0);
   const filtered = Boolean(filter("search") || filter("department_id") || filter("designation_id") || filter("status"));
 
-  const query = new URLSearchParams({ limit: LIMIT, offset });
-  for (const key of ["search", "department_id", "designation_id", "status"]) if (filter(key)) query.set(key, filter(key));
+  const filters = new URLSearchParams();
+  for (const key of ["search", "department_id", "designation_id", "status"]) if (filter(key)) filters.set(key, filter(key));
+  const query = new URLSearchParams([...filters, ["limit", LIMIT], ["offset", offset]]);
   const { data, error, loading, reload } = useApi(`/employees?${query}`);
   const departments = useApi("/departments?include_inactive=true");
   const designations = useApi("/designations?include_inactive=true");
@@ -46,6 +48,8 @@ export default function DirectoryPage() {
   return (
     <div className="space-y-space-lg">
       <PageHeader title="Employee directory" subtitle="Everyone in the company, past and present.">
+        {data?.total > 0 && <DownloadButton path={`/employees/export?${filters}`} filename="employees.csv" label={filtered ? "Export this list" : "Export CSV"} />}
+        {isHr && <Button variant="secondary" icon="group" onClick={() => navigate("/employees/import")}>Import CSV</Button>}
         {isHr && <Button icon="person_add" onClick={() => navigate("/employees/new")}>Register employee</Button>}
       </PageHeader>
 

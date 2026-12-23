@@ -19,13 +19,13 @@ comes from what people do in the app.
 
 **Done (backend, every module has automated tests):**
 login and roles, organization setup (settings, departments, designations, leave types, holidays),
-employees with automatic logins, attendance with corrections, leave with approval, payroll with
+employees with automatic logins, CSV import and export, attendance with corrections, leave with approval, payroll with
 tax slab and payslip PDFs (Admin finalizes and locks), audit log, notifications, announcements,
 Admin / HR / Employee dashboards, and the AI assistant (chat with tools, smart leave,
 dashboard summary, policy questions).
 
-**Not done yet:** CSV import and export, camera attendance, and the optional
-bonus items (attrition risk score, absence anomaly flags, late-penalty rule, PWA).
+**Not done yet:** camera attendance, absence warnings, late-penalty rule, attrition risk score, phone app (PWA),
+email notifications, tax settings, loans and bonuses, employee documents and Urdu.
 
 **Security hardening is done in the app:** protected first-run setup, sign-in rate limiting, a strong password policy, strict production settings, sessions that end after a password change or reset, two-step login for the Admin, security headers, a CORS allow-list, hidden API docs in production, and employee names kept from the AI provider by default. Before real employee data goes online, work through [Before you go online](#before-you-go-online).
 
@@ -105,6 +105,26 @@ python -m app.reset_mfa admin@example.com
 ```
 
 Changing `SECRET_KEY` also makes the authenticator codes stop working. Recovery codes and the command above still work.
+
+## Forgotten Admin password
+
+HR and employees ask the Admin for a new password (User Access). If the Admin forgets theirs, run this in the `backend` folder:
+
+```
+python -m app.reset_admin_password admin@example.com
+```
+
+It prints a temporary password once. Two-step login stays on, and everyone signed in with the old password is signed out.
+
+## Import and export CSV files
+
+- **Import employees** (HR): Employee Directory, Import CSV. Download the template, fill in one row per person, and check the
+  file. Every problem is listed by row, and nobody is saved until all rows are right. Up to 200 people per file. Departments and
+  designations must exist first. Each person gets a login, and the temporary passwords are shown once.
+- **Export** (Admin and HR): employees, one month of attendance, and one payroll run. Each download is in the audit log, because
+  the files hold salaries and personal details.
+- Dates are written as `2026-12-23`. A date like `05/12/2026` is refused, because it can mean May or December.
+- Text that looks like a spreadsheet formula gets a leading `'`, so opening a file can never run it. Import removes it again.
 
 ## Set the AI key
 
@@ -199,7 +219,8 @@ Good to know:
 - After 15 quiet minutes the free API goes to sleep, and the next visit takes about a minute. The web app says so while it
   waits. Open it a few minutes before a demo.
 - A push to `main` goes live on Render only when the GitHub checks are green. Vercel deploys every push.
-- The free Render plan has no shell. To run `app.reset_mfa` for the live system, run it on your PC with the live database address:
+- The free Render plan has no shell. To run `app.reset_mfa` or `app.reset_admin_password` for the live system, run it on your PC
+  with the live database address:
 
 ```
 cd backend

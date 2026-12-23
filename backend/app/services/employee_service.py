@@ -63,7 +63,8 @@ def _next_code(db: Session) -> str:
         number += 1
 
 
-def register_employee(db: Session, data: EmployeeCreate) -> tuple[Employee, str]:
+def add_employee(db: Session, data: EmployeeCreate, bulk: bool = False) -> tuple[Employee, str]:
+    """Add the login and the employee, not committed yet: the caller saves or undoes everything together."""
     # Check everything that can fail BEFORE creating the login
     _require_active(db, Department, data.department_id, None, InvalidDepartment)
     _require_active(db, Designation, data.designation_id, None, InvalidDesignation)
@@ -75,29 +76,34 @@ def register_employee(db: Session, data: EmployeeCreate) -> tuple[Employee, str]
     else:
         code = _next_code(db)
 
+    user, temp_password = user_service.add_login(db, data.email, Role.employee, bulk)
+    employee = Employee(
+        user_id=user.id,
+        employee_code=code,
+        full_name=data.full_name,
+        phone=data.phone,
+        address=data.address,
+        gender=data.gender,
+        department_id=data.department_id,
+        designation_id=data.designation_id,
+        join_date=data.join_date,
+        status=data.status,
+        basic_salary=data.basic_salary,
+    )
+    db.add(employee)
+    db.flush()
+    audit.record(
+        db, "employee.create", "employee", employee.id,
+        f"Registered employee {employee.full_name} ({employee.employee_code})",
+        after={**audit.snapshot(employee, EMPLOYEE_FIELDS), "email": user.email},
+    )
+    return employee, temp_password
+
+
+def register_employee(db: Session, data: EmployeeCreate) -> tuple[Employee, str]:
     try:
         # Login and employee are saved together or not at all
-        user, temp_password = user_service.add_login(db, data.email, Role.employee)
-        employee = Employee(
-            user_id=user.id,
-            employee_code=code,
-            full_name=data.full_name,
-            phone=data.phone,
-            address=data.address,
-            gender=data.gender,
-            department_id=data.department_id,
-            designation_id=data.designation_id,
-            join_date=data.join_date,
-            status=data.status,
-            basic_salary=data.basic_salary,
-        )
-        db.add(employee)
-        db.flush()
-        audit.record(
-            db, "employee.create", "employee", employee.id,
-            f"Registered employee {employee.full_name} ({employee.employee_code})",
-            after={**audit.snapshot(employee, EMPLOYEE_FIELDS), "email": user.email},
-        )
+        employee, temp_password = add_employee(db, data)
         db.commit()
     except Exception:
         db.rollback()

@@ -6,7 +6,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from app.core import clock
+from app.core import clock, csv_files
 from app.core import payroll_rules as rules
 from app.models.attendance import DayStatus
 from app.models.company import Company
@@ -351,6 +351,24 @@ def list_run_payslips(
         .all()
     )
     return {"items": [payslip_out(row) for row in rows], "total": total}
+
+
+EXPORT_COLUMNS = [
+    "employee_code", "full_name", "department", "designation", "basic", "hra", "medical", "gross_salary", "working_days",
+    "payable_days", "absent_days", "unpaid_days", "half_days", "deduction_days", "prorated_gross", "attendance_deduction",
+    "tax", "net_pay",
+]
+
+
+def export_run(db: Session, run_id: int) -> tuple[bytes, str]:
+    """All payslips of a run as a CSV file, and its file name. A draft says so in the name."""
+    run = _get_run(db, run_id)
+    items = list_run_payslips(db, run_id, None, None, limit=100_000, offset=0)["items"]
+    rows = [{**item, "employee_code": item["employee"]["employee_code"], "full_name": item["employee"]["full_name"]} for item in items]
+    period = f"{run.year}-{run.month:02d}"
+    audit.record(db, "payroll.export", "payroll_run", run.id, f"Downloaded the payroll of {period}")
+    db.commit()
+    return csv_files.write(EXPORT_COLUMNS, rows), f"payroll-{period}{'-draft' if run.status == RunStatus.draft else ''}.csv"
 
 
 def recalculate_run(db: Session, run_id: int) -> PayrollRun:

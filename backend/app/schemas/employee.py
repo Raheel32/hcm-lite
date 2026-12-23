@@ -157,3 +157,39 @@ class EmployeeListOut(BaseModel):
 class CreatedEmployeeOut(BaseModel):
     employee: EmployeeFullOut
     temporary_password: str
+
+
+# ---------- CSV import ----------
+
+class ImportRequest(BaseModel):
+    csv: str = Field(max_length=500_000)  # the text of the file
+
+
+class ImportRow(BaseModel):
+    line: int  # where the row is in the file, counting the heading as line 1
+    full_name: str
+    email: str
+    department: str
+    designation: str
+    join_date: str
+    basic_salary: float | None
+    status: str
+    errors: list[str]
+
+
+class ImportPreviewOut(BaseModel):
+    rows: list[ImportRow]
+    total: int
+    valid: int
+    ignored_columns: list[str]
+
+
+class ImportedEmployee(BaseModel):
+    employee_code: str
+    full_name: str
+    email: str
+    temporary_password: str
+
+
+class ImportResultOut(BaseModel):
+    created: list[ImportedEmployee]

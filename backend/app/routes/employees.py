@@ -1,10 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.core import clock
+from app.core.csv_files import CsvProblem
 from app.core.deps import require_roles
 from app.database import get_db
 from app.models.employee import EmployeeStatus
 from app.models.user import Role, User
+from app.routes.downloads import csv_file
 from app.schemas.employee import (
     CreatedEmployeeOut,
     EmployeeCreate,
@@ -13,8 +16,12 @@ from app.schemas.employee import (
     EmployeeProfileOut,
     EmployeeUpdate,
     ExitRequest,
+    ImportPreviewOut,
+    ImportRequest,
+    ImportResultOut,
     SelfUpdate,
 )
+from app.services import employee_import_service as imports
 from app.services import employee_service as service
 from app.services import user_service
 
@@ -49,6 +56,44 @@ def update_my_profile(
         return service.update_self(db, user, data.phone, data.address)
     except service.EmployeeNotFound:
         raise HTTPException(status_code=404, detail="No employee record for this login")
+
+
+# ---------- CSV files (also BEFORE the /{employee_id} routes) ----------
+
+@router.get("/export")
+def export_employees(
+    search: str | None = None,
+    department_id: int | None = None,
+    designation_id: int | None = None,
+    status_filter: EmployeeStatus | None = Query(None, alias="status"),
+    user: User = Depends(staff),
+    db: Session = Depends(get_db),
+):
+    content = imports.export(db, search, department_id, designation_id, status_filter)
+    return csv_file(content, f"employees-{clock.today().isoformat()}.csv")
+
+
+@router.get("/import/template")
+def import_template(user: User = Depends(hr_only)):
+    return csv_file(imports.template(), "employees-template.csv")
+
+
+@router.post("/import/preview", response_model=ImportPreviewOut)
+def preview_import(data: ImportRequest, user: User = Depends(hr_only), db: Session = Depends(get_db)):
+    try:
+        return imports.preview(db, data.csv)
+    except CsvProblem as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/import", response_model=ImportResultOut, status_code=201)
+def import_employees(data: ImportRequest, user: User = Depends(hr_only), db: Session = Depends(get_db)):
+    try:
+        return imports.run(db, data.csv)
+    except CsvProblem as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except imports.ImportRefused as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 # ---------- HR / Admin ----------

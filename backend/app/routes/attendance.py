@@ -7,6 +7,7 @@ from app.core.deps import require_roles
 from app.database import get_db
 from app.models.attendance import DayStatus
 from app.models.user import Role, User
+from app.routes.downloads import csv_file
 from app.schemas.attendance import BoardOut, CalendarOut, DayEntry, EmployeeCalendarOut
 from app.services import attendance_service as service
 from app.services import employee_service, settings_service
@@ -93,6 +94,20 @@ def board(
         return service.daily_board(db, day, department_id, search, status_filter, limit, offset)
     except CAUGHT as exc:
         raise _http(exc)
+
+
+@router.get("/export")
+def export_attendance(
+    month: str | None = MONTH,
+    department_id: int | None = None,
+    user: User = Depends(staff),
+    db: Session = Depends(get_db),
+):
+    try:
+        content, period = service.export_month(db, month, department_id)
+    except CAUGHT as exc:
+        raise _http(exc)
+    return csv_file(content, f"attendance-{period}.csv")
 
 
 @router.get("/employees/{employee_id}", response_model=EmployeeCalendarOut)

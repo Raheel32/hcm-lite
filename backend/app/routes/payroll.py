@@ -6,6 +6,7 @@ from app.core.deps import require_roles
 from app.database import get_db
 from app.models.payroll import RunStatus
 from app.models.user import Role, User
+from app.routes.downloads import csv_file
 from app.schemas.payroll import (
     PayslipListOut,
     PayslipOut,
@@ -88,6 +89,14 @@ def run_payslips(
 ):
     try:
         return service.list_run_payslips(db, run_id, department_id, search, limit, offset)
+    except CAUGHT as exc:
+        raise _http(exc)
+
+
+@router.get("/runs/{run_id}/export")
+def export_run(run_id: int, user: User = Depends(staff), db: Session = Depends(get_db)):
+    try:
+        return csv_file(*service.export_run(db, run_id))
     except CAUGHT as exc:
         raise _http(exc)
 

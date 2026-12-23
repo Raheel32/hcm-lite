@@ -6,10 +6,11 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core import clock
+from app.core import clock, csv_files
 from app.models.attendance import Attendance, DayStatus
 from app.models.employee import Employee
 from app.models.user import User
+from app.services import audit_service as audit
 from app.services import calendar_service, employee_service, settings_service
 from app.models.leave import LeaveRequest, LeaveStatus
 
@@ -351,6 +352,39 @@ def daily_board(
         "items": items[offset: offset + limit],
         "total": len(items),
     }
+
+
+EXPORT_COLUMNS = ["date", "employee_code", "full_name", "department", "status", "check_in", "check_out", "worked_hours", "late"]
+
+
+def export_month(db: Session, month: str | None, department_id: int | None) -> tuple[bytes, str]:
+    """One row per person and day, up to today, as a CSV file and its month."""
+    today = clock.today()
+    month = month or f"{today.year}-{today.month:02d}"
+    start = date(int(month[:4]), int(month[5:7]), 1)
+    if start > today:
+        raise FutureDate()
+    end = min(date(start.year, start.month, monthrange(start.year, start.month)[1]), today)
+    cfg = settings_service.get_settings(db)
+
+    query = db.query(Employee).options(joinedload(Employee.department)).filter(
+        Employee.join_date <= end, or_(Employee.exit_date.is_(None), Employee.exit_date >= start))
+    if department_id is not None:
+        query = query.filter(Employee.department_id == department_id)
+    rows = []
+    for emp in query.order_by(func.lower(Employee.full_name), Employee.id):
+        for entry in _entries_for_range(db, emp, start, end, cfg):
+            rows.append({
+                "date": entry["date"], "employee_code": emp.employee_code, "full_name": emp.full_name,
+                "department": emp.department.name, "status": entry["status"].value,
+                "check_in": entry["check_in"] and entry["check_in"].strftime("%H:%M"),
+                "check_out": entry["check_out"] and entry["check_out"].strftime("%H:%M"),
+                "worked_hours": entry["worked_hours"], "late": entry["is_late"],
+            })
+    audit.record(db, "attendance.export", "attendance", None, f"Downloaded the attendance of {month}")
+    db.commit()
+    return csv_files.write(EXPORT_COLUMNS, rows), month
+
 
 # ---------- shared with the corrections service ----------
 

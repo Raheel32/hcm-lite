@@ -5,8 +5,9 @@ import { useAuth } from "../../auth/AuthContext.jsx";
 import { Avatar, Empty, LoadError, PageHeader, Select } from "../../components/cards.jsx";
 import { IconButton, Modal, Pager, SearchBox, TD, TH } from "../../components/forms.jsx";
 import { EmptyRequests, Facts, RequestList, RequestRow, ReviewDialog, StatusTabs } from "../../components/requests.jsx";
+import DownloadButton from "../../components/DownloadButton.jsx";
 import { Alert, Button, Icon } from "../../components/ui.jsx";
-import { formatDay, formatOfficeTime, parseDay, toDay } from "../../lib/format.js";
+import { formatDay, formatMonth, formatOfficeTime, parseDay, toDay } from "../../lib/format.js";
 import { BackLink } from "../employees/shared.jsx";
 import { DAY, DayPills, MonthView, dayFacts, thisMonth } from "./month.jsx";
 import { requestedTimes } from "./MyAttendancePage.jsx";
@@ -96,6 +97,8 @@ function DailyBoard() {
           <SearchBox label="Search name, code or email" value={text} onChange={setText} className="w-full sm:w-72" />
           <Select label="Department" icon="domain" value={department} onChange={(v) => change("department_id", v)}
             options={[{ value: "", label: "All departments" }, ...(departments.data ?? []).map((d) => ({ value: String(d.id), label: d.name }))]} />
+          <DownloadButton path={`/attendance/export?month=${day.slice(0, 7)}${department ? `&department_id=${department}` : ""}`} filename="attendance.csv"
+            label={`Export ${formatMonth(day.slice(0, 7), "short")}`} />
         </div>
         {everyone > 0 && (
           <div role="group" aria-label="Status" className="flex flex-wrap gap-space-sm">

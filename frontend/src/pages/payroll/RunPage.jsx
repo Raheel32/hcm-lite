@@ -5,6 +5,7 @@ import { useApi } from "../../api/useApi.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { DashboardSkeleton, KpiCard, LoadError, PageHeader } from "../../components/cards.jsx";
 import { ConfirmDialog, Modal } from "../../components/forms.jsx";
+import FileButton from "../../components/DownloadButton.jsx";
 import { Alert, Button } from "../../components/ui.jsx";
 import { formatDay, formatMonth, timeAgo } from "../../lib/format.js";
 import { BackLink } from "../employees/shared.jsx";
@@ -55,6 +56,7 @@ export default function RunPage() {
       <BackLink to="/payroll">Payroll</BackLink>
       <PageHeader title={<span className="flex flex-wrap items-center gap-space-sm">{month} <RunStatus status={run.status} /></span>}
         subtitle={draft ? `Calculated ${timeAgo(run.calculated_at)} by ${run.created_by ?? "HR"}. ${run.working_days} working days.` : `Finalized ${timeAgo(run.finalized_at)} by ${run.finalized_by}. ${run.working_days} working days.`}>
+        <FileButton path={`/payroll/runs/${id}/export`} filename="payroll.csv" label="Export CSV" />
         {draft && role === "hr" && (
           <>
             <Button variant="secondary" icon="refresh" disabled={Boolean(busy)} onClick={() => act("recalculate", "The draft was recalculated with the latest attendance, leave and salaries.")}>

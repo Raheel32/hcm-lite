@@ -117,9 +117,10 @@ def _prehash(password: str) -> bytes:
     return base64.b64encode(hashlib.sha256(password.encode("utf-8")).digest())  # 44 bytes, always under bcrypt's limit
 
 
-def hash_password(password: str) -> str:
-    """Turn a plain password into a one-way hash for the database."""
-    hashed = bcrypt.hashpw(_prehash(password), bcrypt.gensalt())
+def hash_password(password: str, rounds: int = 12) -> str:
+    """Turn a plain password into a one-way hash for the database.
+    Slow on purpose, against guessing. Only long random passwords may use fewer rounds: those cannot be guessed anyway."""
+    hashed = bcrypt.hashpw(_prehash(password), bcrypt.gensalt(rounds))
     return NEW_PREFIX + hashed.decode("ascii")
 
 

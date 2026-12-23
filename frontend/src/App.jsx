@@ -12,6 +12,7 @@ import DashboardPage from "./pages/DashboardPage.jsx";
 import ComingSoonPage from "./pages/ComingSoonPage.jsx";
 import OrganizationPage from "./pages/OrganizationPage.jsx";
 import DirectoryPage from "./pages/employees/DirectoryPage.jsx";
+import ImportPage from "./pages/employees/ImportPage.jsx";
 import { EditEmployeePage, RegisterEmployeePage } from "./pages/employees/EmployeeFormPage.jsx";
 import BoardPage, { EmployeeAttendancePage } from "./pages/attendance/BoardPage.jsx";
 import MyAttendancePage from "./pages/attendance/MyAttendancePage.jsx";
@@ -126,6 +127,7 @@ export default function App() {
         </Route>
         <Route element={<Only roles={["hr"]} />}>
           <Route path="/employees/new" element={<RegisterEmployeePage />} />
+          <Route path="/employees/import" element={<ImportPage />} />
           <Route path="/employees/:id/edit" element={<EditEmployeePage />} />
         </Route>
         <Route path="/attendance" element={user.role === "employee" ? <MyAttendancePage /> : <BoardPage />} />

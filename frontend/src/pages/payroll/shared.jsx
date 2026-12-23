@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { api } from "../../api/client.js";
 import { useApi } from "../../api/useApi.js";
 import { Empty, LoadError, Pill, Select } from "../../components/cards.jsx";
 import { IconButton, Pager, SearchBox, TD, TH } from "../../components/forms.jsx";
 import { Facts } from "../../components/requests.jsx";
-import { Alert, Button } from "../../components/ui.jsx";
+import FileButton from "../../components/DownloadButton.jsx";
+import { Alert } from "../../components/ui.jsx";
 import { formatMonth } from "../../lib/format.js";
 
 // Payroll amounts keep their paisa, so the parts always add up on screen
@@ -16,37 +16,8 @@ export function RunStatus({ status }) {
   return status === "finalized" ? <Pill tone="teal">Finalized</Pill> : <Pill tone="amber">Draft</Pill>;
 }
 
-// The PDF comes with the login token, so it is fetched and handed to the browser as a file
-export async function downloadPayslip(slip) {
-  const res = await api(`/payroll/payslips/${slip.id}/pdf`, { raw: true });
-  const url = URL.createObjectURL(await res.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `payslip-${slip.employee.employee_code}-${slip.period}.pdf`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 export function DownloadButton({ slip, variant = "secondary", label = "Download PDF" }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function run() {
-    setBusy(true);
-    setError("");
-    try {
-      await downloadPayslip(slip);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <span className="inline-flex flex-col items-end gap-1">
-      <Button variant={variant} icon="download" disabled={busy} onClick={run}>{busy ? "Preparing…" : label}</Button>
-      {error && <span role="alert" className="text-body-sm text-error">{error}</span>}
-    </span>
-  );
+  return <FileButton path={`/payroll/payslips/${slip.id}/pdf`} filename={`payslip-${slip.employee.employee_code}-${slip.period}.pdf`} label={label} variant={variant} />;
 }
 
 // Everything on one payslip, in the order the pay is worked out
