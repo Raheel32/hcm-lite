@@ -11,31 +11,39 @@ export const test = base.extend({
   // Set with test.use({ role: "hr" }). Without it a test runs signed out.
   role: [null, { option: true }],
 
-  // Runs for every test and fails it when the page had an error the test did not allow
-  watch: [async ({ page }, use) => {
-    const watch = new Watch(page);
-    await use(watch);
-    await watch.settled();
-    expect(watch.problems, "Errors in the console or network").toEqual([]);
-  }, { auto: true }],
-
-  session: [async ({ role, page, watch, trace }, use) => {
+  // The login of the role. Without one the test is skipped, before a browser starts.
+  session: async ({ role, trace }, use) => {
     if (!role) return use(null);
     const session = readSession(role);
     test.skip(Boolean(session.skip), session.skip);
     test.skip(Boolean(session.error), `The ${role} sign-in failed, see the first test of ${role}.spec.js`);
     if ((trace?.mode ?? trace) !== "off") throw new Error("Tracing would write the login token to disk. Run the signed-in tests without --trace and --ui.");
-
-    await readOnly(page, watch);
-    // Puts the token in place once per tab. After signing out it must not come back.
-    await page.addInitScript(([origin, key, token]) => {
-      if (location.origin !== origin || sessionStorage.getItem("e2e_started")) return;
-      sessionStorage.setItem("e2e_started", "1");
-      sessionStorage.setItem(key, token);
-    }, [new URL(BASE_URL).origin, TOKEN_KEY, session.token]);
     return use(session);
-  }, { auto: true }],
+  },
+
+  // Every test that opens a page is watched, and fails when the page had an error the test did not allow
+  page: async ({ session, page }, use) => {
+    const watch = new Watch(page);
+    page.watch = watch;
+    if (session) {
+      await readOnly(page, watch);
+      await keepSignedIn(page, session.token);
+    }
+    await use(page);
+    await watch.settled();
+    expect(watch.problems, "Errors in the console or network").toEqual([]);
+  },
+  watch: async ({ page }, use) => use(page.watch),
 });
+
+// Puts the token in place once per tab. After signing out it must not come back.
+function keepSignedIn(page, token) {
+  return page.addInitScript(([origin, key, value]) => {
+    if (location.origin !== origin || sessionStorage.getItem("e2e_started")) return;
+    sessionStorage.setItem("e2e_started", "1");
+    sessionStorage.setItem(key, value);
+  }, [new URL(BASE_URL).origin, TOKEN_KEY, token]);
+}
 
 // The safety net for a live system: while signed in, only reading gets through. Anything else is stopped in the
 // browser and fails the test. The AI test opens the one door it needs with watch.allowOnePost.

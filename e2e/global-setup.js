@@ -44,7 +44,7 @@ async function signIn(role, email, password) {
   const name = role.toUpperCase();
   if (!email || !password) return { skip: `${name}_EMAIL or ${name}_PASSWORD is missing in e2e/.env.e2e, so the ${role} tests are skipped` };
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: "chromium" });
   try {
     const page = await browser.newPage({ baseURL: BASE_URL, viewport: { width: 1280, height: 800 } });
     const watch = new Watch(page);

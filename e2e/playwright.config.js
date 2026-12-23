@@ -19,6 +19,7 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     browserName: "chromium",
+    channel: "chromium", // the full browser even when hidden, so Playwright's second download is not needed
     screenshot: "only-on-failure",
     // A trace stores every request with its login token, so it stays off. Only public.spec.js, which never signs in, turns it on.
     trace: "off",
