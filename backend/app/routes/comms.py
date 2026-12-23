@@ -8,12 +8,14 @@ from app.schemas.comms import (
     AnnouncementCreate,
     AnnouncementListOut,
     AnnouncementOut,
+    EmailPreferenceIn,
+    EmailPreferenceOut,
     MarkedOut,
     NotificationListOut,
     NotificationOut,
     UnreadOut,
 )
-from app.services import announcement_service, notification_service
+from app.services import announcement_service, email_service, notification_service
 
 notifications_router = APIRouter(prefix="/notifications", tags=["Notifications"])
 announcements_router = APIRouter(prefix="/announcements", tags=["Announcements"])
@@ -38,6 +40,16 @@ def list_notifications(
 @notifications_router.get("/unread-count", response_model=UnreadOut)
 def unread_count(user: User = Depends(anyone), db: Session = Depends(get_db)):
     return {"unread": notification_service.unread_count(db, user)}
+
+
+@notifications_router.get("/email", response_model=EmailPreferenceOut)
+def read_email_preference(user: User = Depends(anyone), db: Session = Depends(get_db)):
+    return email_service.preference(db, user)
+
+
+@notifications_router.put("/email", response_model=EmailPreferenceOut)
+def update_email_preference(data: EmailPreferenceIn, user: User = Depends(anyone), db: Session = Depends(get_db)):
+    return email_service.update_preference(db, user, data.enabled)
 
 
 @notifications_router.post("/read-all", response_model=MarkedOut)

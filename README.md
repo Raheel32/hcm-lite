@@ -15,16 +15,15 @@ comes from what people do in the app.
 | AI assistant | Any OpenAI-compatible chat API with tool calling (Groq, Gemini, OpenRouter, ...) |
 | Frontend | React, Vite, Tailwind, React Router (every screen and the AI chat panel are built) |
 
-## What is done and what is not
+## What is done
 
 **Done (backend, every module has automated tests):**
 login and roles, organization setup (settings, departments, designations, leave types, holidays),
 employees with automatic logins, CSV import and export, attendance with corrections, leave with approval, payroll with
 tax tables, late penalty, bonuses, deductions, loans and payslip PDFs (Admin finalizes and locks), audit log, notifications, announcements,
-Admin / HR / Employee dashboards, absence warnings and attrition risk, and the AI assistant (chat with tools, smart leave,
+Admin / HR / Employee dashboards, absence warnings and attrition risk, an optional photo at check-in, employee documents,
+email notifications, and the AI assistant (chat with tools, smart leave,
 dashboard summary, policy questions).
-
-**Not done yet:** camera attendance, employee documents and email notifications.
 
 **Security hardening is done in the app:** protected first-run setup, sign-in rate limiting, a strong password policy, strict production settings, sessions that end after a password change or reset, two-step login for the Admin, security headers, a CORS allow-list, hidden API docs in production, and employee names kept from the AI provider by default. Before real employee data goes online, work through [Before you go online](#before-you-go-online).
 
@@ -140,6 +139,39 @@ It prints a temporary password once. Two-step login stays on, and everyone signe
 - The texts are in `frontend/src/i18n/ur.js`, by their English text. After changing an employee screen, run `npm run check:urdu`
   in `frontend` to find texts without a translation. Have a fluent speaker read the Urdu before real use.
 
+## Photo at check-in
+
+Off by default (Admin, Company Settings). When it is on, the employee takes a selfie to check in, and HR and the Admin can open it
+on the Attendance Board. Tell your employees first.
+
+- Nothing recognises or compares faces. HR looks at the picture.
+- A photo can be skipped, so a broken camera stops nobody. HR sees "No photo".
+- Photos are small JPEGs without place or device information, kept in the database and deleted after 30 days.
+
+## Employee documents
+
+HR adds PDF, JPG or PNG files of up to 2 MB on an employee's profile, at most 20 per person. HR, the Admin and that employee can open
+them, and each time HR or the Admin opens one it is in the audit log. The files are in the database, because a free server
+keeps no files. 100 files of 2 MB fill about 200 MB, so watch the storage of your database plan.
+
+## Emails
+
+Optional. People get an email about leave decisions, attendance corrections, payslips and new documents, and HR about new requests.
+An email only says that something is new and links to the app: no amounts, reasons or passwords. Everyone can switch theirs
+off under Announcements. Made-up addresses such as `@example.com` never get one.
+
+They are sent through [Brevo](https://www.brevo.com), because Render's free plan blocks normal email ports. Its free plan allows
+300 emails a day.
+
+1. Create a Brevo account. Add the address you want to send from as a sender, and confirm it.
+2. Create an API key (Settings, SMTP & API, API keys).
+3. In Settings, Security, Authorized IPs, switch off the blocking of unknown addresses for **API keys**. Render's address can
+   change, and Brevo would otherwise refuse it after a while.
+4. On Render, open the API service, Environment, and add `EMAIL_API_KEY` (the key) and `EMAIL_FROM` (the confirmed address).
+5. Sign in as Admin, open Company Settings, and choose **Send me a test email**.
+
+Emails sent from a free address such as Gmail can land in the spam folder. An own domain, verified in Brevo, prevents that.
+
 ## People insights
 
 HR and the Admin see absence warnings (days in a row, the same weekday, next to weekends, often late) and an attrition risk
@@ -200,6 +232,10 @@ a first name or nickname that someone types.
 | `CORS_ORIGINS` | if the web app has another address | empty | Exact addresses that may call the API, separated by commas |
 | `ENABLE_API_DOCS` | no | off in production | Shows `/docs`, `/redoc` and `/openapi.json` |
 | `TIMEZONE` | no | `Asia/Karachi` | Office time zone |
+| `EMAIL_API_KEY` | no | empty | Brevo API key. Emails are on when this and `EMAIL_FROM` are set |
+| `EMAIL_FROM` | no | empty | The confirmed sender address in Brevo |
+| `EMAIL_FROM_NAME` | no | `HCM Lite` | The name people see as the sender |
+| `APP_URL` | no | first of `CORS_ORIGINS` | The web app's address, for the link in emails |
 | `AI_API_KEY` | no | empty | Turns the AI on when set |
 | `AI_BASE_URL` | no | Groq | OpenAI-compatible endpoint |
 | `AI_MODEL` | no | empty | Model name (must support tool calling) |

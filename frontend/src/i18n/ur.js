@@ -43,6 +43,7 @@ export const UR = {
   "My Attendance": "میری حاضری",
   "My Leave": "میری چھٹی",
   "My Payslips": "میری پے سلپس",
+  "My Documents": "میری دستاویزات",
   "Employee": "ملازم",
   "HR": "ایچ آر",
   "Admin": "ایڈمن",
@@ -275,6 +276,32 @@ export const UR = {
   "{amount} a month from {month}.": "{month} سے ہر ماہ {amount}۔",
   "Ended by HR: {note}": "ایچ آر نے ختم کیا: {note}",
 
+  // ---------- photo at check-in ----------
+  "Photo for your check-in": "چیک اِن کے لیے تصویر",
+  "HR and the Admin can see it. It is deleted after 30 days.": "ایچ آر اور ایڈمن اسے دیکھ سکتے ہیں۔ یہ 30 دن بعد مٹا دی جاتی ہے۔",
+  "Camera picture": "کیمرے کی تصویر",
+  "Your photo": "آپ کی تصویر",
+  "Take photo": "تصویر لیں",
+  "Take it again": "دوبارہ لیں",
+  "Check in without a photo": "تصویر کے بغیر چیک اِن",
+  "This browser cannot use a camera.": "یہ براؤزر کیمرا استعمال نہیں کر سکتا۔",
+  "The camera is blocked. Allow it in the browser's settings for this page, or continue without a photo.": "کیمرا بند ہے۔ براؤزر کی سیٹنگ میں اس صفحے کو اجازت دیں، یا تصویر کے بغیر آگے بڑھیں۔",
+  "The camera could not be started. You can continue without a photo.": "کیمرا نہیں چل سکا۔ آپ تصویر کے بغیر آگے بڑھ سکتے ہیں۔",
+  "The photo is not a JPEG picture.": "تصویر درست نہیں ہے۔ دوبارہ لیں۔",
+
+  // ---------- documents ----------
+  "My documents": "میری دستاویزات",
+  "Files HR keeps about you. Only you, HR and the Admin can open them.": "آپ کی وہ فائلیں جو ایچ آر رکھتا ہے۔ انہیں صرف آپ، ایچ آر اور ایڈمن کھول سکتے ہیں۔",
+  "Contracts and certificates that HR adds appear here.": "ایچ آر کے شامل کیے ہوئے معاہدے اور سرٹیفکیٹ یہاں نظر آئیں گے۔",
+  "No documents yet": "ابھی کوئی دستاویز نہیں",
+  "Could not load the documents": "دستاویزات لوڈ نہیں ہو سکیں",
+  "Download": "ڈاؤن لوڈ",
+  "Contract": "معاہدہ", "ID card": "شناختی کارڈ", "Certificate": "سرٹیفکیٹ", "Other": "دیگر",
+  "New document": "نئی دستاویز",
+  "Emails": "ای میلز",
+  "Email me about important news": "اہم خبریں مجھے ای میل کریں",
+  "To {address}. Emails never show amounts or reasons.": "{address} پر۔ ای میل میں رقم یا وجہ کبھی نہیں لکھی جاتی۔",
+
   // ---------- announcements ----------
   "Company news and your notifications.": "کمپنی کی خبریں اور آپ کی اطلاعات۔",
   "No announcements": "کوئی اعلان نہیں",
@@ -367,6 +394,7 @@ export const UR_PATTERNS = [
   [new RegExp(`^Your (.+) leave from ${DAY} to ${DAY} was rejected: (.*)$`, "s"), (m) => `${day(m[2])} سے ${day(m[3])} تک آپ کی چھٹی (${m[1]}) نامنظور ہو گئی: ${m[4]}`],
   [new RegExp(`^Your attendance for ${DAY} was corrected\\.(?: Note from HR: (.*))?$`, "s"), (m) => `${day(m[1])} کی حاضری درست کر دی گئی۔${note(m[2])}`],
   [new RegExp(`^Your correction request for ${DAY} was rejected: (.*)$`, "s"), (m) => `${day(m[1])} کی درستی کی درخواست نامنظور ہو گئی: ${m[2]}`],
+  [/^HR added the document “(.*)” to your file\.$/s, (m) => `ایچ آر نے آپ کی فائل میں یہ دستاویز شامل کی: ${m[1]}`],
   [/^Your payslip for (\w+ \d{4}) is ready to download\.$/, (m) => `${month(m[1])} کی پے سلپ ڈاؤن لوڈ کے لیے تیار ہے۔`],
   [/^Not enough balance: (\d+) working days requested, (\d+) available$/, (m) => `چھٹیاں کافی نہیں: ${m[1]} دن مانگے گئے، ${m[2]} باقی ہیں`],
 ];

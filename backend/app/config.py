@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     AI_TIMEOUT_SECONDS: float = 15.0
     AI_RATE_LIMIT_PER_HOUR: int = 20  # 0 switches the limit off (never do that in production)
 
+    # Emails for notifications, sent through Brevo (https://www.brevo.com). Without a key the app sends none.
+    EMAIL_API_KEY: str = ""
+    EMAIL_FROM: str = ""  # an address that is a verified sender in Brevo
+    EMAIL_FROM_NAME: str = "HCM Lite"
+    APP_URL: str = ""  # the web app's address, for the link in emails. Empty: the first of CORS_ORIGINS
+
     # hide_input_in_errors: a configuration error must never print the secret values it was given
     model_config = SettingsConfigDict(env_file=".env", hide_input_in_errors=True)
 
@@ -59,6 +65,14 @@ class Settings(BaseSettings):
     @property
     def admin_mfa_required(self) -> bool:
         return self.APP_ENV == "production" if self.ADMIN_MFA_REQUIRED is None else self.ADMIN_MFA_REQUIRED
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.EMAIL_API_KEY.strip() and self.EMAIL_FROM.strip())
+
+    @property
+    def web_address(self) -> str:
+        return self.APP_URL.strip().rstrip("/") or (self.cors_origins[0] if self.cors_origins else "")
 
     @property
     def cors_origins(self) -> list[str]:

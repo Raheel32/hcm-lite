@@ -44,6 +44,7 @@ export const NAV = {
       { to: "/attendance", label: "My Attendance", icon: "schedule" },
       { to: "/leave", label: "My Leave", icon: "event_available" },
       { to: "/payslips", label: "My Payslips", icon: "receipt_long" },
+      { to: "/documents", label: "My Documents", icon: "description" },
     ] },
   ],
 };

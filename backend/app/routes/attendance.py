@@ -1,16 +1,18 @@
 from datetime import date as date_type
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.deps import require_roles
+from app.core.files import BadFile
 from app.database import get_db
 from app.models.attendance import DayStatus
 from app.models.user import Role, User
 from app.routes.downloads import csv_file
-from app.schemas.attendance import BoardOut, CalendarOut, DayEntry, EmployeeCalendarOut
+from app.schemas.attendance import BoardOut, CalendarOut, CheckIn, DayEntry, EmployeeCalendarOut
 from app.services import attendance_service as service
-from app.services import employee_service, settings_service
+from app.services import employee_service, photo_service, settings_service
 
 router = APIRouter(prefix="/attendance", tags=["Attendance"])
 
@@ -50,9 +52,11 @@ def today(user: User = Depends(employee_only), db: Session = Depends(get_db)):
 
 
 @router.post("/check-in", response_model=DayEntry, status_code=201)
-def check_in(user: User = Depends(employee_only), db: Session = Depends(get_db)):
+def check_in(data: CheckIn | None = None, user: User = Depends(employee_only), db: Session = Depends(get_db)):
     try:
-        return service.check_in(db, user)
+        return service.check_in(db, user, data.photo if data else None)
+    except BadFile as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     except CAUGHT as exc:
         raise _http(exc)
 
@@ -94,6 +98,14 @@ def board(
         return service.daily_board(db, day, department_id, search, status_filter, limit, offset)
     except CAUGHT as exc:
         raise _http(exc)
+
+
+@router.get("/photos/{employee_id}/{day}", response_class=Response, responses={200: {"content": {"image/jpeg": {}}}})
+def check_in_photo(employee_id: int, day: date_type, user: User = Depends(staff), db: Session = Depends(get_db)):
+    try:
+        return Response(content=photo_service.image(db, employee_id, day), media_type="image/jpeg")
+    except photo_service.NoPhoto:
+        raise HTTPException(status_code=404, detail="There is no photo for this day. Photos are deleted after 30 days.")
 
 
 @router.get("/export")

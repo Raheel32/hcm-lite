@@ -1,7 +1,7 @@
 from datetime import date as date_type
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models.attendance import DayStatus
 from app.schemas.employee import NamedRef
@@ -15,6 +15,10 @@ class DayEntry(BaseModel):
     worked_hours: float | None = None
     is_late: bool = False
     source: str | None = None
+
+
+class CheckIn(BaseModel):
+    photo: str | None = Field(default=None, max_length=300_000)  # a JPEG as base64, when the Admin asks for one
 
 
 class MonthSummary(BaseModel):
@@ -44,6 +48,7 @@ class BoardItem(DayEntry):
     employee_code: str
     full_name: str
     department: NamedRef
+    has_photo: bool = False
 
 
 class BoardOut(BaseModel):

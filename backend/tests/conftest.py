@@ -6,6 +6,7 @@ os.environ["SECRET_KEY"] = "test-secret-key"
 
 os.environ["AI_API_KEY"] = ""   # tests must never call a real AI provider
 os.environ["AI_MODEL"] = ""
+os.environ["EMAIL_API_KEY"] = ""  # nor send a real email
 
 import pytest
 from fastapi.testclient import TestClient

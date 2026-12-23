@@ -4,10 +4,10 @@ import { api } from "../api/client.js";
 import { useApi } from "../api/useApi.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Card, Empty, LoadError, PageHeader, Pill } from "../components/cards.jsx";
-import { ConfirmDialog, Modal, ModalActions, Pager, TextArea } from "../components/forms.jsx";
+import { CheckField, ConfirmDialog, Modal, ModalActions, Pager, TextArea } from "../components/forms.jsx";
 import { Alert, Button, Field, Icon } from "../components/ui.jsx";
 import { formatDay, timeAgo, toDay } from "../lib/format.js";
-import { t, tx } from "../i18n/index.js";
+import { ltr, t, tx } from "../i18n/index.js";
 
 const LIMIT = 10;
 const LONG = { day: "numeric", month: "long", year: "numeric" };
@@ -76,7 +76,10 @@ export default function AnnouncementsPage() {
               </>
             )}
         </section>
-        <Notifications />
+        <div className="space-y-space-lg">
+          <Notifications />
+          <EmailChoice />
+        </div>
       </div>
 
       {dialog === "new" && <NewAnnouncement onClose={() => setDialog(null)} onPosted={(a) => done(`"${a.title}" was posted.`)} />}
@@ -141,6 +144,33 @@ function DeleteAnnouncement({ item, onClose, onDeleted }) {
   );
 }
 
+// Only shown when this system can send emails
+function EmailChoice() {
+  const { data, reload } = useApi("/notifications/email");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!data?.available) return null;
+  async function change(e) {
+    const enabled = e.target.checked;
+    setBusy(true);
+    setError("");
+    try {
+      await api("/notifications/email", { method: "PUT", body: { enabled } });
+      reload();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card title="Emails">
+      {error && <div className="mb-space-md"><Alert>{error}</Alert></div>}
+      <CheckField label="Email me about important news" checked={data.enabled} disabled={busy} onChange={change} hint={t("To {address}. Emails never show amounts or reasons.", { address: ltr(data.address) })} />
+    </Card>
+  );
+}
+
 // Where a notification leads, by what it is about
 function linkFor(n, role) {
   const staff = role !== "employee";
@@ -148,6 +178,7 @@ function linkFor(n, role) {
     case "leave_request": return "/leave";
     case "attendance_correction": return staff ? "/attendance?tab=corrections" : "/attendance";
     case "payslip": return "/payslips";
+    case "document": return staff ? null : "/documents";
     case "payroll_run": return staff ? `/payroll/${n.entity_id}` : "/payslips";
     default: return null;
   }

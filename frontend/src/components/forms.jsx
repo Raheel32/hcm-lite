@@ -96,8 +96,8 @@ export function CheckField({ label, hint, ...props }) {
     <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-surface-container-low p-space-md">
       <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-primary" {...props} />
       <span>
-        <span className="block text-title-sm text-on-surface">{label}</span>
-        {hint && <span className="block text-body-sm text-on-surface-variant">{hint}</span>}
+        <span className="block text-title-sm text-on-surface">{tx(label)}</span>
+        {hint && <span className="block text-body-sm text-on-surface-variant">{tx(hint)}</span>}
       </span>
     </label>
   );

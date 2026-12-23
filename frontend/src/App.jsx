@@ -25,6 +25,7 @@ import RunPage from "./pages/payroll/RunPage.jsx";
 import RunsPage from "./pages/payroll/RunsPage.jsx";
 import AnnouncementsPage from "./pages/AnnouncementsPage.jsx";
 import InsightsPage from "./pages/InsightsPage.jsx";
+import MyDocumentsPage from "./pages/MyDocumentsPage.jsx";
 import AuditPage from "./pages/admin/AuditPage.jsx";
 import SettingsPage from "./pages/admin/SettingsPage.jsx";
 import UsersPage from "./pages/admin/UsersPage.jsx";
@@ -148,6 +149,9 @@ function Screens({ language }) {
           <Route path="/employees/new" element={<RegisterEmployeePage />} />
           <Route path="/employees/import" element={<ImportPage />} />
           <Route path="/employees/:id/edit" element={<EditEmployeePage />} />
+        </Route>
+        <Route element={<Only roles={["employee"]} />}>
+          <Route path="/documents" element={<MyDocumentsPage />} />
         </Route>
         <Route path="/attendance" element={user.role === "employee" ? <MyAttendancePage /> : <BoardPage />} />
         <Route path="/leave" element={user.role === "employee" ? <MyLeavePage /> : <LeaveRequestsPage />} />

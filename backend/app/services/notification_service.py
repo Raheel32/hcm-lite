@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.models.comms import Notification
 from app.models.user import Role, User
+from app.services import email_service
 
 
 class NotFound(Exception):
@@ -18,6 +19,7 @@ def notify(db: Session, user_id: int, kind: str, title: str, body: str,
         user_id=user_id, kind=kind, title=title[:150], body=body[:500],
         entity_type=entity_type, entity_id=entity_id,
     ))
+    email_service.queue(db, user_id, kind)
 
 
 def notify_hr(db: Session, kind: str, title: str, body: str,

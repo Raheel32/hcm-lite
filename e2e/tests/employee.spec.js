@@ -10,6 +10,7 @@ const PAGES = [
   ["My Attendance", "/attendance", "My attendance"],
   ["My Leave", "/leave", "My leave"],
   ["My Payslips", "/payslips", "My payslips"],
+  ["My Documents", "/documents", "My documents"],
 ];
 
 // Node's own fetch: Playwright's request object writes the headers, and so the token, into its error messages

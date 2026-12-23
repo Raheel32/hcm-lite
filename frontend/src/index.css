@@ -147,6 +147,13 @@ body {
   @apply bg-background font-sans text-body-md text-on-surface antialiased;
 }
 
+/* Browsers centre a heading cell unless it says otherwise itself */
+@layer base {
+  th {
+    text-align: start;
+  }
+}
+
 /* Numbers line up in tables and KPIs */
 .tabular {
   font-feature-settings: "tnum" 1, "cv05" 1;

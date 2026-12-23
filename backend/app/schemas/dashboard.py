@@ -216,6 +216,7 @@ class LastPayslip(BaseModel):
 class EmployeeDashboardOut(BaseModel):
     employee: EmployeeBrief
     today: DayEntry | None
+    ask_for_photo: bool
     week: WeekHours
     month: str
     late_count_month: int

@@ -10,7 +10,7 @@ from app.services import announcement_service, audit_service, calendar_service
 from app.services import attendance_service as attendance
 from app.services import employee_service, leave_service
 from app.services import metrics_service as metrics
-from app.services import notification_service, settings_service
+from app.services import notification_service, photo_service, settings_service
 
 WEEK_TARGET_HOURS = 40.0
 
@@ -158,6 +158,7 @@ def employee_dashboard(db: Session, user: User) -> dict:
             "full_name": employee.full_name,
         },
         "today": today_entry,
+        "ask_for_photo": photo_service.asks_for_photo(db),
         "week": _week_hours(db, employee.id, today),
         "month": f"{today.year}-{today.month:02d}",
         "late_count_month": _late_count_this_month(db, employee.id, today),

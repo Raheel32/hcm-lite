@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session, joinedload
 from app.core import clock, csv_files
 from app.models.attendance import Attendance, DayStatus
 from app.models.employee import Employee
+from app.models.files import AttendancePhoto
 from app.models.user import User
 from app.services import audit_service as audit
+from app.services import photo_service
 from app.services import calendar_service, employee_service, settings_service
 from app.models.leave import LeaveRequest, LeaveStatus
 
@@ -181,7 +183,7 @@ def _entries_for_range(db: Session, employee: Employee, start: date, end: date, 
 
 # ---------- employee actions ----------
 
-def check_in(db: Session, user: User) -> dict:
+def check_in(db: Session, user: User, photo: str | None = None) -> dict:
     employee = employee_service.get_employee_by_user(db, user.id)
     cfg = settings_service.get_settings(db)
     local = clock.now()
@@ -192,6 +194,8 @@ def check_in(db: Session, user: User) -> dict:
     if _find_record(db, employee.id, today) is not None:
         raise AlreadyCheckedIn()
     is_late = is_late_arrival(cfg, local)
+    # A photo is kept only while the Admin asks for one, whatever the caller sends
+    image = photo_service.read(photo) if photo and photo_service.asks_for_photo(db) else None
 
     #start = datetime.combine(today, cfg.office_start).replace(tzinfo=clock.office_tz())
     #is_late = local > start + timedelta(minutes=cfg.grace_minutes)
@@ -202,10 +206,14 @@ def check_in(db: Session, user: User) -> dict:
         check_in=local.astimezone(timezone.utc),
         status=DayStatus.late if is_late else DayStatus.present,
         is_late=is_late,
-        source="web",
+        source="camera" if image else "web",
     )
     db.add(record)
     try:
+        db.flush()
+        if image:
+            db.add(AttendancePhoto(attendance_id=record.id, image=image))
+        photo_service.delete_old(db)
         db.commit()
     except IntegrityError:  # two requests at the same moment: the database says no
         db.rollback()
@@ -327,6 +335,7 @@ def daily_board(
     )
 
     records = {r.employee_id: r for r in db.query(Attendance).filter(Attendance.date == day)}
+    photos = photo_service.with_photo(db, day)
 
     items = []
     for emp in employees:
@@ -340,6 +349,7 @@ def daily_board(
             "employee_code": emp.employee_code,
             "full_name": emp.full_name,
             "department": {"id": emp.department.id, "name": emp.department.name},
+            "has_photo": emp.id in photos,
         })
 
     summary = dict(Counter(item["status"].value for item in items))

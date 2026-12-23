@@ -99,3 +99,12 @@ class AnnouncementOut(BaseModel):
 class AnnouncementListOut(BaseModel):
     items: list[AnnouncementOut]
     total: int
+
+
+class EmailPreferenceIn(BaseModel):
+    enabled: bool
+
+
+class EmailPreferenceOut(EmailPreferenceIn):
+    available: bool  # can this system send emails at all?
+    address: str

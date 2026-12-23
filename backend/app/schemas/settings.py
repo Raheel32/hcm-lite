@@ -48,6 +48,25 @@ class AiSettingsOut(AiSettingsIn):
     pass
 
 
+class CameraSettingsIn(BaseModel):
+    ask_for_photo: bool
+
+
+class EmailOverviewOut(BaseModel):
+    enabled: bool
+    sender: str | None
+    web_address: str | None
+    waiting: int
+    sent: int
+    failed: int
+    last_problem: str | None
+
+
+class EmailTestOut(BaseModel):
+    ok: bool
+    message: str
+
+
 # ---------- payroll rules ----------
 
 class LatePenalty(BaseModel):

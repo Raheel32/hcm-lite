@@ -4,6 +4,7 @@ import { api } from "../../api/client.js";
 import { useApi } from "../../api/useApi.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { Card, DashboardSkeleton, Empty, LoadError, Pill } from "../../components/cards.jsx";
+import Documents from "../../components/Documents.jsx";
 import { Modal, ModalActions } from "../../components/forms.jsx";
 import { Alert, Button, Field } from "../../components/ui.jsx";
 import { formatDay, formatMoney, parseDay, plural, toDay } from "../../lib/format.js";
@@ -73,6 +74,8 @@ function Profile({ id }) {
         <Salary id={id} canEdit={isHr && !exited} />
         <LeaveBalance id={id} />
       </div>
+      <Documents path={`/employees/${id}/documents`} employeeId={id} canEdit={isHr} title="Documents" subtitle="HR, the Admin and this employee can open them. Opening one is recorded in the audit log."
+        empty={isHr ? "Add a contract, ID copy or certificate." : "HR adds them here."} />
 
       {exiting && <ExitDialog employee={employee} onClose={() => setExiting(false)}
         onDone={() => { setExiting(false); setNotice(`${employee.full_name} is marked as exited and can no longer sign in.`); reload(); }} />}

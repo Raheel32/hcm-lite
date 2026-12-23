@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client.js";
 import { useApi } from "../../api/useApi.js";
 import { Card, DashboardSkeleton, Empty, LoadError, PageHeader, Pill } from "../../components/cards.jsx";
+import { SelfieDialog } from "../../components/Camera.jsx";
 import { LeaveBalances } from "../../components/LeaveBalances.jsx";
 import { Alert, Button } from "../../components/ui.jsx";
 import { formatDay, formatDuration, formatMoney, formatMonth, formatOfficeTime, parseDay, plural, toDay } from "../../lib/format.js";
@@ -19,7 +20,7 @@ export default function EmployeeDashboard() {
     <div className="space-y-space-lg">
       <PageHeader title={t(greeting, { name: data.employee.full_name.split(" ")[0] })} subtitle={`${data.employee.full_name} · ${data.employee.employee_code}`} />
       <div className="grid gap-space-lg lg:grid-cols-5">
-        <TodayCard today={data.today} lateCount={data.late_count_month} month={data.month} onChange={reload} />
+        <TodayCard today={data.today} askPhoto={data.ask_for_photo} lateCount={data.late_count_month} month={data.month} onChange={reload} />
         <WeekCard week={data.week} today={data.today} />
       </div>
       <LeaveBalances balance={data.leave_balance} />
@@ -48,22 +49,25 @@ function useNow() {
   return now;
 }
 
-function TodayCard({ today, lateCount, month, onChange }) {
+function TodayCard({ today, askPhoto, lateCount, month, onChange }) {
   const now = useNow();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [camera, setCamera] = useState(false);
   const [error, setError] = useState("");
 
-  async function send(action) {
+  async function send(action, photo) {
     setBusy(true);
     setError("");
     try {
-      await api(`/attendance/${action}`, { method: "POST" });
+      await api(`/attendance/${action}`, { method: "POST", ...(photo ? { body: { photo } } : {}) });
+      setCamera(false);
     } catch (err) {
       setError(err.message);
     } finally {
       setConfirming(false);
       setBusy(false);
+      if (!photo) setCamera(false);
       onChange(); // reload also after an error such as "already checked in": the server's record is the truth
     }
   }
@@ -101,13 +105,14 @@ function TodayCard({ today, lateCount, month, onChange }) {
         ))}
       </dl>
 
-      {error && <div className="mb-space-md"><Alert onClose={() => setError("")}>{error}</Alert></div>}
+      {error && !camera && <div className="mb-space-md"><Alert onClose={() => setError("")}>{error}</Alert></div>}
+      {camera && <SelfieDialog busy={busy} error={error} onSend={(photo) => send("check-in", photo)} onClose={() => { setCamera(false); setError(""); }} />}
 
       <div className="mt-auto flex flex-wrap items-center gap-space-sm">
         {!today && <p className="text-body-md text-on-surface-variant">{t("Check-in opens on your joining date.")}</p>}
         {today && !today.check_in && (
           <>
-            <Button size="lg" icon="login" disabled={busy} onClick={() => send("check-in")}>{busy ? "Checking in…" : "Check in"}</Button>
+            <Button size="lg" icon="login" disabled={busy} onClick={() => (askPhoto ? setCamera(true) : send("check-in"))}>{busy ? "Checking in…" : "Check in"}</Button>
             {DAY_OFF[today.status] && <p className="text-body-md text-on-surface-variant">{t(DAY_OFF[today.status])}</p>}
           </>
         )}

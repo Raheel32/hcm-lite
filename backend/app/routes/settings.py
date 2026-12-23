@@ -7,9 +7,9 @@ from app.core.deps import require_roles
 from app.database import get_db
 from app.models.user import Role, User
 from app.schemas.settings import (
-    AiSettingsIn, AiSettingsOut, LatePenalty, SettingsOut, SettingsUpdate, TaxTableIn, TaxTableListOut, TaxTableOut,
+    AiSettingsIn, AiSettingsOut, CameraSettingsIn, EmailOverviewOut, EmailTestOut, LatePenalty, SettingsOut, SettingsUpdate, TaxTableIn, TaxTableListOut, TaxTableOut,
 )
-from app.services import ai_privacy, pay_settings_service, settings_service
+from app.services import ai_privacy, email_service, pay_settings_service, photo_service, settings_service
 
 router = APIRouter(prefix="/settings", tags=["Company settings"])
 
@@ -45,6 +45,28 @@ def read_ai_settings(user: User = Depends(require_roles(Role.admin, Role.hr)), d
 @router.put("/ai", response_model=AiSettingsOut)
 def update_ai_settings(data: AiSettingsIn, user: User = Depends(require_roles(Role.admin)), db: Session = Depends(get_db)):
     return {"share_employee_names": ai_privacy.update_settings(db, data.share_employee_names)}
+
+
+# ---------- photo at check-in, and emails ----------
+
+@router.get("/camera", response_model=CameraSettingsIn)
+def read_camera_settings(user: User = Depends(require_roles(Role.admin, Role.hr)), db: Session = Depends(get_db)):
+    return {"ask_for_photo": photo_service.asks_for_photo(db)}
+
+
+@router.put("/camera", response_model=CameraSettingsIn)
+def update_camera_settings(data: CameraSettingsIn, user: User = Depends(require_roles(Role.admin)), db: Session = Depends(get_db)):
+    return {"ask_for_photo": photo_service.update_settings(db, data.ask_for_photo)}
+
+
+@router.get("/email", response_model=EmailOverviewOut)
+def read_email_overview(user: User = Depends(require_roles(Role.admin)), db: Session = Depends(get_db)):
+    return email_service.overview(db)
+
+
+@router.post("/email/test", response_model=EmailTestOut)
+def send_test_email(user: User = Depends(require_roles(Role.admin))):
+    return email_service.send_test(user)
 
 
 # ---------- payroll rules ----------

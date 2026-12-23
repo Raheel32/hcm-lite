@@ -5,6 +5,7 @@ import { useAuth } from "../../auth/AuthContext.jsx";
 import { Avatar, Empty, LoadError, PageHeader, Select } from "../../components/cards.jsx";
 import { IconButton, Modal, Pager, SearchBox, TD, TH } from "../../components/forms.jsx";
 import { EmptyRequests, Facts, RequestList, RequestRow, ReviewDialog, StatusTabs } from "../../components/requests.jsx";
+import { PhotoDialog } from "../../components/Camera.jsx";
 import DownloadButton from "../../components/DownloadButton.jsx";
 import { Alert, Button, Icon } from "../../components/ui.jsx";
 import { formatDay, formatMonth, formatOfficeTime, parseDay, toDay } from "../../lib/format.js";
@@ -49,6 +50,8 @@ function DailyBoard() {
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
   const departments = useApi("/departments?include_inactive=true");
+  const camera = useApi("/settings/camera").data?.ask_for_photo;
+  const [photo, setPhoto] = useState(null); // whose check-in photo is open
 
   useEffect(() => {
     const timer = setTimeout(() => { setSearch(text.trim()); setOffset(0); }, 300);
@@ -151,7 +154,13 @@ function DailyBoard() {
                       <td className={`${TD} tabular hidden md:table-cell`}>{formatOfficeTime(e.check_in)}</td>
                       <td className={`${TD} tabular hidden md:table-cell`}>{out}</td>
                       <td className={`${TD} tabular hidden xl:table-cell`}>{e.worked_hours === null ? "–" : Number(e.worked_hours.toFixed(1))}</td>
-                      <td className={TD}><DayPills entry={e} /></td>
+                      <td className={TD}>
+                        <span className="flex flex-wrap items-center gap-1">
+                          <DayPills entry={e} />
+                          {e.has_photo && <IconButton icon="photo_camera" label={`Check-in photo of ${e.full_name}`} onClick={() => setPhoto(e)} />}
+                          {camera && !e.has_photo && e.source === "web" && <span className="text-body-sm text-on-surface-variant">No photo</span>}
+                        </span>
+                      </td>
                     </tr>
                   );
                 })}
@@ -160,6 +169,7 @@ function DailyBoard() {
             <Pager offset={offset} limit={LIMIT} total={data.total} noun="employee" onChange={(v) => { setOffset(v); window.scrollTo(0, 0); }} />
           </>
         )}
+      {photo && <PhotoDialog employeeId={photo.employee_id} day={day} name={photo.full_name} onClose={() => setPhoto(null)} />}
     </section>
   );
 }
