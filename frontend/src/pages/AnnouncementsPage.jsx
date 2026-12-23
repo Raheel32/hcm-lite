@@ -7,6 +7,7 @@ import { Card, Empty, LoadError, PageHeader, Pill } from "../components/cards.js
 import { ConfirmDialog, Modal, ModalActions, Pager, TextArea } from "../components/forms.jsx";
 import { Alert, Button, Field, Icon } from "../components/ui.jsx";
 import { formatDay, timeAgo, toDay } from "../lib/format.js";
+import { t, tx } from "../i18n/index.js";
 
 const LIMIT = 10;
 const LONG = { day: "numeric", month: "long", year: "numeric" };
@@ -45,17 +46,17 @@ export default function AnnouncementsPage() {
             </label>
           )}
           {error ? <LoadError error={error} onRetry={reload} />
-            : !data ? <p role="status" className="p-space-lg text-center text-on-surface-variant">Loading…</p>
+            : !data ? <p role="status" className="p-space-lg text-center text-on-surface-variant">{t("Loading…")}</p>
             : data.items.length === 0 ? <Card><Empty icon="campaign" title="No announcements">{staff ? "Post the first one for everyone." : "News from HR and the Admin appears here."}</Empty></Card> : (
               <>
                 {data.items.map((a) => (
-                  <article key={a.id} className={`rounded-xl border-l-4 bg-surface-container-lowest p-space-lg shadow-card ${a.is_active ? "border-primary" : "border-outline-variant opacity-75"}`}>
+                  <article key={a.id} className={`rounded-xl border-s-4 bg-surface-container-lowest p-space-lg shadow-card ${a.is_active ? "border-primary" : "border-outline-variant opacity-75"}`}>
                     <div className="flex items-start justify-between gap-space-md">
                       <div className="min-w-0">
-                        <h2 className="text-title-md text-on-surface [overflow-wrap:anywhere]">{a.title}</h2>
+                        <h2 dir="auto" className="text-title-md text-on-surface [overflow-wrap:anywhere]">{a.title}</h2>
                         <p className="text-body-sm text-on-surface-variant">
-                          {a.posted_by.email} · {timeAgo(a.created_at)}
-                          {a.expires_on && (a.is_active ? ` · until ${formatDay(a.expires_on, LONG)}` : ` · ended ${formatDay(a.expires_on, LONG)}`)}
+                          <bdi>{a.posted_by.email}</bdi> · {timeAgo(a.created_at)}
+                          {a.expires_on && ` · ${t(a.is_active ? "until {date}" : "ended {date}", { date: formatDay(a.expires_on, LONG) })}`}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-space-sm">
@@ -68,7 +69,7 @@ export default function AnnouncementsPage() {
                         )}
                       </div>
                     </div>
-                    <p className="mt-space-sm whitespace-pre-line text-body-md text-on-surface [overflow-wrap:anywhere]">{a.body}</p>
+                    <p dir="auto" className="mt-space-sm whitespace-pre-line text-body-md text-on-surface [overflow-wrap:anywhere]">{a.body}</p>
                   </article>
                 ))}
                 <div className="overflow-hidden rounded-xl"><Pager offset={offset} limit={LIMIT} total={data.total} noun="announcement" onChange={(o) => { setOffset(o); window.scrollTo(0, 0); }} /></div>
@@ -171,15 +172,15 @@ function Notifications() {
   }
 
   return (
-    <Card title="My notifications" subtitle={data ? `${data.unread} unread` : undefined}
-      action={data?.unread > 0 && <button type="button" disabled={busy} onClick={() => mark("/notifications/read-all")} className="text-title-sm text-primary hover:underline">Mark all read</button>}>
-      <div role="group" aria-label="Show" className="mb-space-md flex gap-1 rounded-lg bg-surface-container p-1">
+    <Card title="My notifications" subtitle={data ? t("{n} unread", { n: data.unread }) : undefined}
+      action={data?.unread > 0 && <button type="button" disabled={busy} onClick={() => mark("/notifications/read-all")} className="text-title-sm text-primary hover:underline">{t("Mark all read")}</button>}>
+      <div role="group" aria-label={t("Show")} className="mb-space-md flex gap-1 rounded-lg bg-surface-container p-1">
         {[[false, "All"], [true, "Unread"]].map(([value, label]) => (
           <button key={label} type="button" aria-pressed={unread === value} onClick={() => { setUnread(value); setOffset(0); }}
-            className={`flex-1 rounded-md px-3 py-1.5 text-title-sm ${unread === value ? "bg-surface-container-lowest text-primary shadow-sm" : "text-on-surface-variant"}`}>{label}</button>
+            className={`flex-1 rounded-md px-3 py-1.5 text-title-sm ${unread === value ? "bg-surface-container-lowest text-primary shadow-sm" : "text-on-surface-variant"}`}>{t(label)}</button>
         ))}
       </div>
-      {error ? <LoadError error={error} onRetry={reload} /> : !data ? <p role="status" className="text-on-surface-variant">Loading…</p>
+      {error ? <LoadError error={error} onRetry={reload} /> : !data ? <p role="status" className="text-on-surface-variant">{t("Loading…")}</p>
         : data.items.length === 0 ? <Empty icon="check_circle" title={unread ? "All caught up" : "No notifications yet"} /> : (
           <>
             <ul className="space-y-space-sm">
@@ -188,13 +189,13 @@ function Notifications() {
                 return (
                   <li key={n.id} className={`rounded-lg p-space-md ${n.is_read ? "bg-surface-container-low" : "bg-primary/10"}`}>
                     <div className="flex items-start justify-between gap-space-sm">
-                      <p className="text-title-sm text-on-surface">{!n.is_read && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-primary align-middle" aria-label="Unread" />}{n.title}</p>
+                      <p className="text-title-sm text-on-surface">{!n.is_read && <span className="me-1.5 inline-block h-2 w-2 rounded-full bg-primary align-middle" aria-label={t("Unread")} />}{tx(n.title)}</p>
                       <span className="shrink-0 text-body-sm text-on-surface-variant">{timeAgo(n.created_at)}</span>
                     </div>
-                    <p className="mt-1 text-body-md text-on-surface-variant [overflow-wrap:anywhere]">{n.body}</p>
+                    <p className="mt-1 text-body-md text-on-surface-variant [overflow-wrap:anywhere]">{tx(n.body)}</p>
                     <div className="mt-2 flex gap-space-md text-title-sm">
-                      {to && <Link to={to} onClick={() => !n.is_read && mark(`/notifications/${n.id}/read`)} className="text-primary hover:underline">Open</Link>}
-                      {!n.is_read && <button type="button" disabled={busy} onClick={() => mark(`/notifications/${n.id}/read`)} className="text-on-surface-variant hover:text-on-surface">Mark read</button>}
+                      {to && <Link to={to} onClick={() => !n.is_read && mark(`/notifications/${n.id}/read`)} className="text-primary hover:underline">{t("Open")}</Link>}
+                      {!n.is_read && <button type="button" disabled={busy} onClick={() => mark(`/notifications/${n.id}/read`)} className="text-on-surface-variant hover:text-on-surface">{t("Mark read")}</button>}
                     </div>
                   </li>
                 );

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { Alert, Button, Check, Field, Icon, Logo } from "../components/ui.jsx";
 import { ROLE_LABEL } from "../components/nav.js";
+import { t } from "../i18n/index.js";
 
 // 4-segment length meter: 12, 16, 20 and 24+ characters
 function StrengthBar({ length }) {
@@ -53,7 +54,7 @@ export default function ChangePasswordPage() {
           <div className="flex items-center justify-between gap-2">
             <Logo />
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-3 py-1 text-label-md text-on-surface">
-              <Icon name="shield" className="text-[16px] text-primary" /> Account security
+              <Icon name="shield" className="text-[16px] text-primary" /> {t("Account security")}
             </span>
           </div>
 
@@ -64,12 +65,12 @@ export default function ChangePasswordPage() {
           )}
 
           <div className="space-y-2">
-            <h1 className="text-headline-md text-on-surface">{forced ? "Set your password" : "Change password"}</h1>
+            <h1 className="text-headline-md text-on-surface">{t(forced ? "Set your password" : "Change password")}</h1>
             <span className="inline-flex flex-wrap items-center gap-2 rounded-full bg-surface-container-low px-3 py-1 text-body-md text-on-surface">
               <span className="h-2 w-2 rounded-full bg-primary" />
-              {user?.email}
+              <bdi>{user?.email}</bdi>
               <span className="text-outline">•</span>
-              Role: {ROLE_LABEL[user?.role]}
+              {t("Role: {role}", { role: t(ROLE_LABEL[user?.role]) })}
             </span>
           </div>
 
@@ -101,11 +102,11 @@ export default function ChangePasswordPage() {
               ? <Button type="button" variant="soft" size="lg" icon="logout" className="w-full" onClick={logout}>Log out</Button>
               : <Button type="button" variant="soft" size="lg" className="w-full" onClick={() => navigate(-1)}>Cancel</Button>}
           </div>
-          {!forced && <p className="text-body-sm text-on-surface-variant">Your other signed-in sessions will be signed out.</p>}
+          {!forced && <p className="text-body-sm text-on-surface-variant">{t("Your other signed-in sessions will be signed out.")}</p>}
         </form>
         <div className="flex items-start gap-3 bg-surface-container-low px-space-lg py-space-md text-body-md text-on-surface-variant sm:px-10">
           <Icon name="support_agent" className="text-[20px] text-ai" />
-          Need help? Contact your HR team or Admin.
+          {t("Need help? Contact your HR team or Admin.")}
         </div>
       </div>
     </main>

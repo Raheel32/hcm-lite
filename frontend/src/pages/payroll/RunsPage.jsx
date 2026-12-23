@@ -64,9 +64,9 @@ function Runs({ isHr, tabs }) {
                       <tr>
                         <th className={TH}>Month</th>
                         <th className={TH}>Status</th>
-                        <th className={`${TH} hidden text-right sm:table-cell`}>Employees</th>
-                        <th className={`${TH} hidden text-right lg:table-cell`}>Gross</th>
-                        <th className={`${TH} text-right`}>Net pay</th>
+                        <th className={`${TH} hidden text-end sm:table-cell`}>Employees</th>
+                        <th className={`${TH} hidden text-end lg:table-cell`}>Gross</th>
+                        <th className={`${TH} text-end`}>Net pay</th>
                         <th className={`${TH} hidden md:table-cell`}>Updated</th>
                       </tr>
                     </thead>
@@ -75,9 +75,9 @@ function Runs({ isHr, tabs }) {
                         <tr key={r.id} className="border-t border-surface-container hover:bg-surface-container-low/60">
                           <td className={TD}><Link to={`/payroll/${r.id}`} className="text-title-sm text-primary hover:underline">{formatMonth(r.period)}</Link></td>
                           <td className={TD}><RunStatus status={r.status} /></td>
-                          <td className={`${TD} hidden text-right sm:table-cell`}>{r.totals.employees}</td>
-                          <td className={`${TD} hidden text-right lg:table-cell`}>{money(r.totals.prorated_gross)}</td>
-                          <td className={`${TD} whitespace-nowrap text-right text-title-sm text-on-surface`}>{money(r.totals.net_pay)}</td>
+                          <td className={`${TD} hidden text-end sm:table-cell`}>{r.totals.employees}</td>
+                          <td className={`${TD} hidden text-end lg:table-cell`}>{money(r.totals.prorated_gross)}</td>
+                          <td className={`${TD} whitespace-nowrap text-end text-title-sm text-on-surface`}>{money(r.totals.net_pay)}</td>
                           <td className={`${TD} hidden text-body-sm text-on-surface-variant md:table-cell`}>
                             {r.status === "finalized" ? `Finalized ${timeAgo(r.finalized_at)} by ${r.finalized_by}` : `Calculated ${timeAgo(r.calculated_at)}`}
                           </td>

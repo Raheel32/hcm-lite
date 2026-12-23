@@ -67,7 +67,7 @@ function MyPayslips() {
               {data.items.map((s) => (
                 <li key={s.id} className="border-b border-surface-container last:border-0">
                   <button type="button" aria-pressed={s.id === slip?.id} onClick={() => setChosen(s.id)}
-                    className={`flex w-full items-center justify-between gap-space-sm px-space-md py-3 text-left transition-colors ${s.id === slip?.id ? "bg-primary/10" : "hover:bg-surface-container-low"}`}>
+                    className={`flex w-full items-center justify-between gap-space-sm px-space-md py-3 text-start transition-colors ${s.id === slip?.id ? "bg-primary/10" : "hover:bg-surface-container-low"}`}>
                     <span className="text-title-sm text-on-surface">{formatMonth(s.period)}</span>
                     <span className="tabular text-body-md text-on-surface-variant">{money(s.net_pay)}</span>
                   </button>

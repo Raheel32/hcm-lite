@@ -1,10 +1,11 @@
 import { Card, Empty, Pill } from "./cards.jsx";
+import { t } from "../i18n/index.js";
 
 export function LeaveBalances({ balance }) {
   return (
     <section>
-      <h2 className="text-title-md text-on-surface">Leave balance</h2>
-      <p className="mb-space-md text-body-sm text-on-surface-variant">Working days for {balance.year}</p>
+      <h2 className="text-title-md text-on-surface">{t("Leave balance")}</h2>
+      <p className="mb-space-md text-body-sm text-on-surface-variant">{t("Working days for {year}", { year: balance.year })}</p>
       {balance.items.length === 0 ? (
         <Card><Empty icon="event_busy" title="No leave types yet">Your Admin has not set up leave types.</Empty></Card>
       ) : (
@@ -17,7 +18,7 @@ export function LeaveBalances({ balance }) {
               </div>
               <p className="tabular mt-space-md text-metric-kpi text-on-surface">
                 {b.is_unlimited ? b.used : b.remaining}{" "}
-                <span className="text-title-sm text-on-surface-variant">{b.is_unlimited ? "days used" : "days left"}</span>
+                <span className="text-title-sm text-on-surface-variant">{t(b.is_unlimited ? "days used" : "days left")}</span>
               </p>
               {!b.is_unlimited && (
                 <div className="mt-space-sm h-2 overflow-hidden rounded-full bg-surface-container">
@@ -25,7 +26,7 @@ export function LeaveBalances({ balance }) {
                 </div>
               )}
               <p className="mt-2 text-body-sm text-on-surface-variant">
-                {b.is_unlimited ? "No yearly limit" : `${b.used} of ${b.yearly_quota} used`}{b.pending > 0 && `, ${b.pending} pending`}
+                {b.is_unlimited ? t("No yearly limit") : t("{used} of {quota} used", { used: b.used, quota: b.yearly_quota })}{b.pending > 0 && t(", {n} pending", { n: b.pending })}
               </p>
             </Card>
           ))}

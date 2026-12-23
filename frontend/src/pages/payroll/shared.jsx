@@ -6,11 +6,12 @@ import { Facts } from "../../components/requests.jsx";
 import FileButton from "../../components/DownloadButton.jsx";
 import { Alert } from "../../components/ui.jsx";
 import { formatMonth } from "../../lib/format.js";
+import { ltr, t } from "../../i18n/index.js";
 
 // Payroll amounts keep their paisa, so the parts always add up on screen
 const exact = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const money = (v) => `PKR\u00a0${exact.format(v)}`; // no line break inside an amount
-const minus = (v) => (v > 0 ? `−\u00a0${money(v)}` : money(0));
+export const money = (v) => ltr(`PKR\u00a0${exact.format(v)}`); // no line break inside an amount
+const minus = (v) => (v > 0 ? ltr(`−\u00a0${money(v)}`) : money(0));
 
 export function RunStatus({ status }) {
   return status === "finalized" ? <Pill tone="teal">Finalized</Pill> : <Pill tone="amber">Draft</Pill>;
@@ -22,8 +23,8 @@ export function DownloadButton({ slip, variant = "secondary", label = "Download 
 
 const KINDS = { bonus: "Bonus", deduction: "Deduction", loan: "Loan installment" };
 const items = (slip, kinds) => slip.items.filter((i) => kinds.includes(i.kind)).map((i, n) => [
-  <span key={n}>{KINDS[i.kind]}: {i.title}{i.amount < i.full_amount && <span className="block text-body-sm">The pay was too low for all of {money(i.full_amount)}</span>}</span>,
-  i.kind === "bonus" ? `+ ${money(i.amount)}` : minus(i.amount),
+  <span key={n}>{t(KINDS[i.kind])}: {i.title}{i.amount < i.full_amount && <span className="block text-body-sm">{t("The pay was too low for all of {amount}", { amount: money(i.full_amount) })}</span>}</span>,
+  i.kind === "bonus" ? ltr(`+ ${money(i.amount)}`) : minus(i.amount),
 ]);
 
 // Everything on one payslip, in the order the pay is worked out
@@ -31,7 +32,7 @@ export function PayslipBreakdown({ slip }) {
   return (
     <div className="space-y-space-md">
       <div className="rounded-lg bg-primary/10 p-space-md">
-        <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">Net pay</p>
+        <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">{t("Net pay")}</p>
         <p className="tabular text-headline-md text-on-surface">{money(slip.net_pay)}</p>
       </div>
       <Section title="Monthly salary" rows={[
@@ -46,7 +47,7 @@ export function PayslipBreakdown({ slip }) {
         slip.absent_days > 0 && ["Absent", slip.absent_days],
         slip.unpaid_days > 0 && ["Unpaid leave", slip.unpaid_days],
         slip.half_days > 0 && ["Half days (count as ½)", slip.half_days],
-        slip.late_penalty_days > 0 && [`Penalty for ${slip.late_count} late arrivals`, slip.late_penalty_days],
+        slip.late_penalty_days > 0 && [t("Penalty for {n} late arrivals", { n: slip.late_count }), slip.late_penalty_days],
         ["Days deducted", slip.deduction_days],
       ]} />
       <Section title="Pay" rows={[
@@ -58,7 +59,7 @@ export function PayslipBreakdown({ slip }) {
         ["Net pay", money(slip.net_pay)],
       ]} />
       <p className="text-body-sm text-on-surface-variant">
-        A day costs {money(slip.per_day_rate)} (gross ÷ working days). Tax is worked out on the full monthly gross{slip.bonus > 0 && " plus the bonus"}.
+        {t(`A day costs {amount} (gross ÷ working days). Tax is worked out on the full monthly gross${slip.bonus > 0 ? " plus the bonus" : ""}.`, { amount: money(slip.per_day_rate) })}
       </p>
     </div>
   );
@@ -67,7 +68,7 @@ export function PayslipBreakdown({ slip }) {
 function Section({ title, rows }) {
   return (
     <div>
-      <h3 className="mb-1 text-label-md uppercase tracking-wider text-on-surface-variant">{title}</h3>
+      <h3 className="mb-1 text-label-md uppercase tracking-wider text-on-surface-variant">{t(title)}</h3>
       <Facts rows={rows} />
     </div>
   );
@@ -109,11 +110,11 @@ export function PayslipTable({ run, onOpen }) {
                 <thead className="bg-surface-container-low">
                   <tr>
                     <th className={TH}>Employee</th>
-                    <th className={`${TH} hidden text-right lg:table-cell`}>Days employed</th>
-                    <th className={`${TH} hidden text-right md:table-cell`}>Gross</th>
-                    <th className={`${TH} hidden text-right md:table-cell`}>Deductions</th>
-                    <th className={`${TH} hidden text-right lg:table-cell`}>Tax</th>
-                    <th className={`${TH} text-right`}>Net pay</th>
+                    <th className={`${TH} hidden text-end lg:table-cell`}>Days employed</th>
+                    <th className={`${TH} hidden text-end md:table-cell`}>Gross</th>
+                    <th className={`${TH} hidden text-end md:table-cell`}>Deductions</th>
+                    <th className={`${TH} hidden text-end lg:table-cell`}>Tax</th>
+                    <th className={`${TH} text-end`}>Net pay</th>
                     <th className={TH}><span className="sr-only">Details</span></th>
                   </tr>
                 </thead>
@@ -124,15 +125,15 @@ export function PayslipTable({ run, onOpen }) {
                         <span className="block text-title-sm text-on-surface [overflow-wrap:anywhere]">{s.employee.full_name}</span>
                         <span className="block text-body-sm text-on-surface-variant">{s.employee.employee_code} · {s.department}</span>
                       </td>
-                      <td className={`${TD} hidden text-right lg:table-cell`}>
+                      <td className={`${TD} hidden text-end lg:table-cell`}>
                         {s.payable_days} of {s.working_days}
                         {s.deduction_days > 0 && <span className="block text-body-sm text-error">{s.deduction_days} deducted</span>}
                       </td>
-                      <td className={`${TD} hidden text-right md:table-cell`}>{money(s.prorated_gross + s.bonus)}</td>
-                      <td className={`${TD} hidden text-right md:table-cell`}>{s.attendance_deduction + s.other_deductions + s.loan_repayment > 0 ? minus(s.attendance_deduction + s.other_deductions + s.loan_repayment) : "–"}</td>
-                      <td className={`${TD} hidden text-right lg:table-cell`}>{minus(s.tax)}</td>
-                      <td className={`${TD} whitespace-nowrap text-right text-title-sm text-on-surface`}>{money(s.net_pay)}</td>
-                      <td className={`${TD} py-1.5 text-right`}><IconButton icon="receipt_long" label={`Payslip of ${s.employee.full_name}`} onClick={() => onOpen(s)} /></td>
+                      <td className={`${TD} hidden text-end md:table-cell`}>{money(s.prorated_gross + s.bonus)}</td>
+                      <td className={`${TD} hidden text-end md:table-cell`}>{s.attendance_deduction + s.other_deductions + s.loan_repayment > 0 ? minus(s.attendance_deduction + s.other_deductions + s.loan_repayment) : "–"}</td>
+                      <td className={`${TD} hidden text-end lg:table-cell`}>{minus(s.tax)}</td>
+                      <td className={`${TD} whitespace-nowrap text-end text-title-sm text-on-surface`}>{money(s.net_pay)}</td>
+                      <td className={`${TD} py-1.5 text-end`}><IconButton icon="receipt_long" label={`Payslip of ${s.employee.full_name}`} onClick={() => onOpen(s)} /></td>
                     </tr>
                   ))}
                 </tbody>

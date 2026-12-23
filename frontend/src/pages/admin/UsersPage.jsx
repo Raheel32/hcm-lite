@@ -66,7 +66,7 @@ export default function UsersPage() {
                     <th className={TH}>Login</th>
                     <th className={`${TH} hidden md:table-cell`}>Status</th>
                     <th className={`${TH} hidden lg:table-cell`}>Created</th>
-                    <th className={`${TH} w-36 text-right sm:w-auto`}><span className="sr-only">Actions</span></th>
+                    <th className={`${TH} w-36 text-end sm:w-auto`}><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -81,7 +81,7 @@ export default function UsersPage() {
                       </td>
                       <td className={`${TD} hidden md:table-cell`}><Status user={u} /></td>
                       <td className={`${TD} tabular hidden lg:table-cell`}>{u.created_at ? formatDay(toDay(new Date(u.created_at)), { day: "numeric", month: "short", year: "numeric" }) : "–"}</td>
-                      <td className={`${TD} py-2 text-right`}>
+                      <td className={`${TD} py-2 text-end`}>
                         {u.role === "admin" ? <span className="text-body-sm text-on-surface-variant">Protected</span> : (
                           <span className="inline-flex flex-wrap justify-end gap-space-sm">
                             <Button variant="secondary" onClick={() => { setNotice(""); setDialog({ type: "reset", user: u }); }}>Reset<span className="hidden sm:inline">&nbsp;password</span></Button>

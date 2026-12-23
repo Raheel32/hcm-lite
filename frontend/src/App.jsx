@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { api } from "./api/client.js";
 import { useAuth } from "./auth/AuthContext.jsx";
 import { FullPageMessage } from "./components/ui.jsx";
 import AppLayout from "./components/AppLayout.jsx";
+import { LanguageContext } from "./components/LanguageSwitch.jsx";
+import { savedLanguage, saveLanguage, setLanguage, t } from "./i18n/index.js";
 import SetupPage from "./pages/SetupPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ChangePasswordPage from "./pages/ChangePasswordPage.jsx";
@@ -36,6 +38,21 @@ function Only({ roles }) {
 }
 
 export default function App() {
+  const { user } = useAuth();
+  const [choice, setChoice] = useState(savedLanguage);
+  // Only the sign-in pages and the employee screens are translated, so HR and the Admin always work in English
+  const language = user && user.role !== "employee" ? "en" : choice;
+  setLanguage(language); // before anything below is drawn
+  useLayoutEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ur" ? "rtl" : "ltr";
+  }, [language]);
+  const choose = (next) => { saveLanguage(next); setChoice(next); };
+  return <LanguageContext.Provider value={{ language, choose }}><Screens language={language} /></LanguageContext.Provider>;
+}
+
+// `language` is the key of every route tree: a change draws all texts again
+function Screens({ language }) {
   const { user, loading } = useAuth();
   const [initialized, setInitialized] = useState(null); // null = still asking the server
   const [statusError, setStatusError] = useState("");
@@ -63,15 +80,15 @@ export default function App() {
     return () => { stopped = true; clearTimeout(slowTimer); clearTimeout(retry); };
   }, []);
 
-  if (statusError) return <FullPageMessage>{statusError}</FullPageMessage>;
+  if (statusError) return <FullPageMessage>{t(statusError)}</FullPageMessage>;
   if (initialized === null || loading) {
-    return <FullPageMessage>{slow ? "Starting the server. After a quiet time this takes about a minute…" : "Loading…"}</FullPageMessage>;
+    return <FullPageMessage>{t(slow ? "Starting the server. After a quiet time this takes about a minute…" : "Loading…")}</FullPageMessage>;
   }
 
   // A fresh install starts at first-run setup, and nothing else is reachable until it is done.
   if (!initialized) {
     return (
-      <Routes>
+      <Routes key={language}>
         <Route path="/setup" element={<SetupPage onDone={(email) => { setSetupEmail(email || ""); setInitialized(true); }} />} />
         <Route path="*" element={<Navigate to="/setup" replace />} />
       </Routes>
@@ -80,7 +97,7 @@ export default function App() {
 
   if (!user) {
     return (
-      <Routes>
+      <Routes key={language}>
         <Route path="/login" element={<LoginPage setupEmail={setupEmail} />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -90,7 +107,7 @@ export default function App() {
   // A temporary password must be changed before anything else.
   if (user.must_change_password) {
     return (
-      <Routes>
+      <Routes key={language}>
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route path="*" element={<Navigate to="/change-password" replace />} />
       </Routes>
@@ -100,7 +117,7 @@ export default function App() {
   // This system may ask the Admin for two-step login first. The server blocks everything else until then.
   if (user.mfa_setup_required) {
     return (
-      <Routes>
+      <Routes key={language}>
         <Route path="/two-step" element={<TwoStepPage />} />
         <Route path="*" element={<Navigate to="/two-step" replace />} />
       </Routes>
@@ -108,7 +125,7 @@ export default function App() {
   }
 
   return (
-    <Routes>
+    <Routes key={language}>
       <Route path="/change-password" element={<ChangePasswordPage />} />
       {user.role === "admin" && <Route path="/two-step" element={<TwoStepPage />} />}
       <Route element={<AppLayout />}>

@@ -95,7 +95,7 @@ function Details({ rows }) {
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-space-md py-2.5">
           <dt className="shrink-0 text-body-md text-on-surface-variant">{label}</dt>
-          <dd className="tabular min-w-0 text-right text-title-sm text-on-surface [overflow-wrap:anywhere]">{value || "–"}</dd>
+          <dd className="tabular min-w-0 text-end text-title-sm text-on-surface [overflow-wrap:anywhere]">{value || "–"}</dd>
         </div>
       ))}
     </dl>

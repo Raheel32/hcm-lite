@@ -24,7 +24,7 @@ tax tables, late penalty, bonuses, deductions, loans and payslip PDFs (Admin fin
 Admin / HR / Employee dashboards, absence warnings and attrition risk, and the AI assistant (chat with tools, smart leave,
 dashboard summary, policy questions).
 
-**Not done yet:** camera attendance, phone app (PWA), email notifications, employee documents and Urdu.
+**Not done yet:** camera attendance, employee documents and email notifications.
 
 **Security hardening is done in the app:** protected first-run setup, sign-in rate limiting, a strong password policy, strict production settings, sessions that end after a password change or reset, two-step login for the Admin, security headers, a CORS allow-list, hidden API docs in production, and employee names kept from the AI provider by default. Before real employee data goes online, work through [Before you go online](#before-you-go-online).
 
@@ -127,6 +127,18 @@ It prints a temporary password once. Two-step login stays on, and everyone signe
 - Deductions and loans never take more than the pay, so an installment can use up the whole salary. Choose it with care.
 - When a rule, bonus, deduction or loan changes after a draft was calculated, the draft is marked as out of date and cannot be
   finalized until HR recalculates it. Finalized payslips never change.
+
+## Phone app and Urdu
+
+- **Phone app:** open the web app on a phone and choose **Install app** in the menu or on the sign-in page. Android and desktop
+  Chrome or Edge install it directly; on an iPhone the button shows the steps for Safari. It needs the internet: without a
+  connection it shows a short message. Only the app's own files are kept on the phone, never salaries or attendance, and closing
+  the app signs the person out.
+- **Urdu:** the button on the sign-in page and in the employee's header switches between English and Urdu, right to left. It
+  covers signing in and every employee screen. HR and the Admin work in English. Names, leave types, announcements and the
+  payslip PDF stay as they were written.
+- The texts are in `frontend/src/i18n/ur.js`, by their English text. After changing an employee screen, run `npm run check:urdu`
+  in `frontend` to find texts without a translation. Have a fluent speaker read the Urdu before real use.
 
 ## People insights
 

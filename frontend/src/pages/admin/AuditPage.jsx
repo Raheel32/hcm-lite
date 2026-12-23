@@ -100,7 +100,7 @@ function Changes({ before, after }) {
     <div className="overflow-x-auto px-space-md pb-space-md">
       <table className="w-full rounded-lg bg-surface-container-low text-body-sm">
         <thead>
-          <tr className="text-left text-label-sm uppercase tracking-wider text-on-surface-variant">
+          <tr className="text-start text-label-sm uppercase tracking-wider text-on-surface-variant">
             <th className="px-3 py-2">Field</th>{before && <th className="px-3 py-2">Before</th>}{after && <th className="px-3 py-2">After</th>}
           </tr>
         </thead>

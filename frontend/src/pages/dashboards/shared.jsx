@@ -4,6 +4,7 @@ import { useApi } from "../../api/useApi.js";
 import { Empty, Pill, Select } from "../../components/cards.jsx";
 import { Alert, Button, Icon } from "../../components/ui.jsx";
 import { formatDay, timeAgo, toDay } from "../../lib/format.js";
+import { t } from "../../i18n/index.js";
 
 // ---------- filters: a period and a department ----------
 
@@ -97,10 +98,10 @@ export function Announcements({ items }) {
     <ul className="space-y-space-sm">
       {items.map((a) => (
         <li key={a.id} className="rounded-lg bg-surface-container-low p-space-md">
-          <p className="text-title-sm text-on-surface">{a.title}</p>
-          <p className="mt-1 line-clamp-3 whitespace-pre-line text-body-md text-on-surface-variant">{a.body}</p>
+          <p dir="auto" className="text-title-sm text-on-surface">{a.title}</p>
+          <p dir="auto" className="mt-1 line-clamp-3 whitespace-pre-line text-body-md text-on-surface-variant">{a.body}</p>
           <p className="mt-2 text-body-sm text-outline">
-            {a.posted_by.email} · {timeAgo(a.created_at)}{a.expires_on && ` · until ${formatDay(a.expires_on)}`}
+            <bdi>{a.posted_by.email}</bdi> · {timeAgo(a.created_at)}{a.expires_on && ` · ${t("until {date}", { date: formatDay(a.expires_on) })}`}
           </p>
         </li>
       ))}

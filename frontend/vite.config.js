@@ -30,6 +30,8 @@ const contentPolicy = (mode) => ({
       "style-src 'self' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data:", // data: is the QR code of the two-step login
+      "manifest-src 'self'",
+      "worker-src 'self'", // public/sw.js
       `connect-src 'self'${address ? ` ${new URL(address).origin}` : ""}`,
       "base-uri 'none'",
       "form-action 'none'",

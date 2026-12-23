@@ -6,6 +6,7 @@ import { ConfirmDialog, IconButton, Modal, ModalActions, SelectField, TD, TH } f
 import { Alert, Button, Field, Icon } from "../../components/ui.jsx";
 import { formatMonth, parseDay, toDay } from "../../lib/format.js";
 import { money } from "./shared.jsx";
+import { t } from "../../i18n/index.js";
 
 export const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Date(2000, i, 1).toLocaleDateString("en-GB", { month: "long" }) }));
 const thisMonth = () => toDay(new Date()).slice(0, 7);
@@ -49,7 +50,7 @@ function EmployeePicker({ value, onChange }) {
       <ul className="overflow-hidden rounded-lg border border-on-surface/10">
         {people.map((e) => (
           <li key={e.id} className="border-b border-surface-container last:border-0">
-            <button type="button" onClick={() => onChange(e)} className="w-full px-space-md py-2 text-left hover:bg-surface-container-low"><Person employee={e} /></button>
+            <button type="button" onClick={() => onChange(e)} className="w-full px-space-md py-2 text-start hover:bg-surface-container-low"><Person employee={e} /></button>
           </li>
         ))}
         {data && people.length === 0 && <li className="px-space-md py-3 text-body-md text-on-surface-variant">No current employee matches.</li>}
@@ -105,18 +106,18 @@ export function Adjustments({ isHr }) {
           : data.items.length === 0 ? <Empty icon="payments" title="Nothing this month">Bonuses and one-time deductions for {formatMonth(period)} appear here.</Empty> : (
             <table className="tabular w-full text-body-md">
               <thead className="bg-surface-container-low">
-                <tr><th className={TH}>Employee</th><th className={`${TH} hidden sm:table-cell`}>For</th><th className={`${TH} text-right`}>Amount</th>{isHr && !locked && <th className={`${TH} w-16`}><span className="sr-only">Actions</span></th>}</tr>
+                <tr><th className={TH}>Employee</th><th className={`${TH} hidden sm:table-cell`}>For</th><th className={`${TH} text-end`}>Amount</th>{isHr && !locked && <th className={`${TH} w-16`}><span className="sr-only">Actions</span></th>}</tr>
               </thead>
               <tbody>
                 {data.items.map((i) => (
                   <tr key={i.id} className="border-t border-surface-container">
                     <td className={TD}><Person employee={i.employee} /><span className="block text-body-sm text-on-surface-variant sm:hidden">{i.title}</span></td>
                     <td className={`${TD} hidden [overflow-wrap:anywhere] sm:table-cell`}>{i.title}</td>
-                    <td className={`${TD} text-right`}>
+                    <td className={`${TD} text-end`}>
                       <span className="block whitespace-nowrap text-title-sm text-on-surface">{i.kind === "bonus" ? "+" : "−"} {money(i.amount)}</span>
                       <Pill tone={i.kind === "bonus" ? "teal" : "amber"}>{i.kind === "bonus" ? "Bonus" : "Deduction"}</Pill>
                     </td>
-                    {isHr && !locked && <td className={`${TD} text-right`}><IconButton icon="delete" danger label={`Remove ${i.title} of ${i.employee.full_name}`} onClick={() => { setNotice(""); setDialog(i); }} /></td>}
+                    {isHr && !locked && <td className={`${TD} text-end`}><IconButton icon="delete" danger label={`Remove ${i.title} of ${i.employee.full_name}`} onClick={() => { setNotice(""); setDialog(i); }} /></td>}
                   </tr>
                 ))}
               </tbody>
@@ -200,13 +201,13 @@ export function LoanProgress({ loan }) {
         <span className="text-title-sm text-on-surface [overflow-wrap:anywhere]">{loan.title}</span>
         <Pill tone={tone}>{label}</Pill>
       </div>
-      <div role="progressbar" aria-label={`Paid back of ${loan.title}`} aria-valuemin={0} aria-valuemax={loan.amount} aria-valuenow={loan.repaid} className="h-2 overflow-hidden rounded-full bg-surface-container-high">
+      <div role="progressbar" aria-label={t("Paid back of {loan}", { loan: loan.title })} aria-valuemin={0} aria-valuemax={loan.amount} aria-valuenow={loan.repaid} className="h-2 overflow-hidden rounded-full bg-surface-container-high">
         <div className="h-full rounded-full bg-primary-container" style={{ width: `${(loan.repaid / loan.amount) * 100}%` }} />
       </div>
       <p className="tabular text-body-sm text-on-surface-variant">
-        {money(loan.repaid)} of {money(loan.amount)} paid back.{" "}
-        {loan.status === "active" && `${money(loan.installment)} a month from ${formatMonth(loan.starts_on.slice(0, 7))}.`}
-        {loan.status === "closed" && `Ended by HR: ${loan.closed_note}`}
+        {t("{repaid} of {amount} paid back.", { repaid: money(loan.repaid), amount: money(loan.amount) })}{" "}
+        {loan.status === "active" && t("{amount} a month from {month}.", { amount: money(loan.installment), month: formatMonth(loan.starts_on.slice(0, 7)) })}
+        {loan.status === "closed" && t("Ended by HR: {note}", { note: loan.closed_note })}
       </p>
     </div>
   );

@@ -7,6 +7,7 @@ import { LeaveBalances } from "../../components/LeaveBalances.jsx";
 import { RequestList, RequestRow, StatusTabs } from "../../components/requests.jsx";
 import { Alert, Button, Field, Icon } from "../../components/ui.jsx";
 import { formatRange, plural, toDay } from "../../lib/format.js";
+import { t } from "../../i18n/index.js";
 
 const BLANK = { leave_type_id: "", start_date: "", end_date: "", reason: "" };
 
@@ -37,14 +38,14 @@ export default function MyLeavePage() {
       {balance.data.items.length > 0 && (
         <div className="grid items-start gap-space-lg lg:grid-cols-5">
           <ApplyForm form={form} setForm={setForm} types={balance.data.items} version={version}
-            onSent={(leave) => { setForm(BLANK); done(`Your request for ${plural(leave.days, "working day")} was sent to HR.`); }} />
+            onSent={(leave) => { setForm(BLANK); done(t("Your request for {days} was sent to HR.", { days: plural(leave.days, "working day") })); }} />
           <SmartLeave onFill={setForm} />
         </div>
       )}
 
       <section className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-space-sm p-space-md">
-          <h2 className="text-title-md text-on-surface">My requests</h2>
+          <h2 className="text-title-md text-on-surface">{t("My requests")}</h2>
           <StatusTabs value={status} onChange={setStatus} />
         </div>
         <RequestList key={version} path="/leave/me" query={status && `&status=${status}`} noun="request"
@@ -108,7 +109,7 @@ function ApplyForm({ form, setForm, types, version, onSent }) {
     <Card title="Request leave" subtitle="Weekends and holidays are not counted." className="lg:col-span-3">
       <form onSubmit={send} className="space-y-space-md">
         <SelectField id="leave_type_id" label="Leave type" value={type} onChange={set("leave_type_id")} required placeholder="Choose a leave type"
-          options={types.map((t) => ({ value: String(t.leave_type_id), label: `${t.leave_type} (${t.is_unlimited ? "no yearly limit" : `${t.remaining} left`}${t.is_paid ? "" : ", unpaid"})` }))} />
+          options={types.map((type) => ({ value: String(type.leave_type_id), label: `${type.leave_type} (${type.is_unlimited ? t("no yearly limit") : t("{n} left", { n: type.remaining })}${type.is_paid ? "" : t(", unpaid")})` }))} />
         <div className="grid gap-space-md sm:grid-cols-2">
           <Field id="start_date" label="First day" type="date" value={start} onChange={set("start_date")} required min={toDay(from)} max={toDay(until)} />
           <Field id="end_date" label="Last day" type="date" value={end} onChange={set("end_date")} required min={start || toDay(from)} max={toDay(until)} />
@@ -118,7 +119,7 @@ function ApplyForm({ form, setForm, types, version, onSent }) {
             <Alert tone="info">
               <span className={preview.loading ? "opacity-60" : ""}>
                 <strong>{plural(preview.data.working_days, "working day")}.</strong>{" "}
-                {preview.data.available_after !== null && `You will have ${plural(preview.data.available_after, "day")} left.`}
+                {preview.data.available_after !== null && t("You will have {days} left.", { days: plural(preview.data.available_after, "day") })}
               </span>
             </Alert>
           ))}
@@ -160,20 +161,20 @@ function SmartLeave({ onFill }) {
       <div className="flex items-center gap-space-md">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ai text-white"><Icon name="auto_awesome" filled className="text-[22px]" /></span>
         <div>
-          <h2 className="text-title-md text-on-surface">Fill in with AI</h2>
-          <p className="text-body-sm text-on-surface-variant">Describe your leave in your own words.</p>
+          <h2 className="text-title-md text-on-surface">{t("Fill in with AI")}</h2>
+          <p className="text-body-sm text-on-surface-variant">{t("Describe your leave in your own words.")}</p>
         </div>
       </div>
       <form onSubmit={run} className="mt-space-md space-y-space-md">
         <TextArea id="smart" label="Your leave" value={text} onChange={(e) => setText(e.target.value)} required minLength={3} maxLength={500} rows={3}
-          placeholder="Sick leave tomorrow, I have a doctor's appointment" />
+          placeholder={t("Sick leave tomorrow, I have a doctor's appointment")} />
         <Button variant="ai" disabled={busy}>{busy ? "Reading…" : "Fill in the form"}</Button>
       </form>
       <div aria-live="polite" className="mt-space-md space-y-space-sm empty:hidden">
         {answer?.suggestion && (
           <>
             <Pill tone="purple">{answer.label}</Pill>
-            <p className="text-body-md text-on-surface">The form is filled in. Check it before you send it.</p>
+            <p className="text-body-md text-on-surface">{t("The form is filled in. Check it before you send it.")}</p>
           </>
         )}
         {answer?.warning && <Alert tone="warning">{answer.warning}</Alert>}
@@ -200,7 +201,7 @@ function CancelLeave({ leave, onClose, onDone }) {
   }
   return (
     <ConfirmDialog title="Cancel this leave?" label="Cancel leave" dismiss="Keep it" busyLabel="Cancelling…" busy={busy} error={error} onConfirm={confirm} onClose={onClose}>
-      {leave.leave_type.name}, {formatRange(leave.start_date, leave.end_date)}. {plural(leave.days, "day")} will return to your balance.
+      {t("{leave}, {dates}. {days} will return to your balance.", { leave: leave.leave_type.name, dates: formatRange(leave.start_date, leave.end_date), days: plural(leave.days, "day") })}
     </ConfirmDialog>
   );
 }

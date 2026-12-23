@@ -78,7 +78,7 @@ export function TaxCard() {
           {[...data.items, data.standard].map((t) => (
             <details key={t.id ?? "standard"} open={t === current} className="rounded-lg border border-on-surface/10">
               <summary className="cursor-pointer px-space-md py-3 text-title-sm text-on-surface">
-                {name(t)} {t === current && <span className="ml-2"><Pill tone="teal">In use now</Pill></span>}
+                {name(t)} {t === current && <span className="ms-2"><Pill tone="teal">In use now</Pill></span>}
               </summary>
               <div className="space-y-space-sm px-space-md pb-space-md">
                 <Bands bands={t.bands} />
@@ -102,12 +102,12 @@ export function TaxCard() {
 function Bands({ bands }) {
   return (
     <table className="tabular w-full text-body-md">
-      <thead><tr className="text-left text-label-sm uppercase tracking-wider text-on-surface-variant"><th className="py-2">Yearly income (PKR)</th><th className="py-2 text-right">Tax</th></tr></thead>
+      <thead><tr className="text-start text-label-sm uppercase tracking-wider text-on-surface-variant"><th className="py-2">Yearly income (PKR)</th><th className="py-2 text-end">Tax</th></tr></thead>
       <tbody>
         {bands.map((b) => (
           <tr key={b.from_amount} className="border-t border-surface-container">
-            <td className="py-2 pr-2">{b.up_to === null ? `Above ${formatNumber(b.from_amount)}` : `${formatNumber(b.from_amount)} to ${formatNumber(b.up_to)}`}</td>
-            <td className="py-2 text-right">{b.base_tax > 0 && `${formatNumber(b.base_tax)} + `}{b.rate}%</td>
+            <td className="py-2 pe-2">{b.up_to === null ? `Above ${formatNumber(b.from_amount)}` : `${formatNumber(b.from_amount)} to ${formatNumber(b.up_to)}`}</td>
+            <td className="py-2 text-end">{b.base_tax > 0 && `${formatNumber(b.base_tax)} + `}{b.rate}%</td>
           </tr>
         ))}
       </tbody>

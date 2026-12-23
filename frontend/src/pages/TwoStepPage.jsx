@@ -102,7 +102,7 @@ function TurnOn({ email, onCodes }) {
       setToken(done.access_token); // turning it on ended every earlier session, this one too
       onCodes(done.recovery_codes);
     })}>
-      <ol className="list-decimal space-y-space-md pl-5 text-body-md text-on-surface">
+      <ol className="list-decimal space-y-space-md ps-5 text-body-md text-on-surface">
         <li>
           Scan this with the app:
           {/* As an image, so the drawing can never run anything */}

@@ -7,6 +7,7 @@ import { Facts, RequestList, RequestRow } from "../../components/requests.jsx";
 import { Alert, Button, Field } from "../../components/ui.jsx";
 import { formatDay, formatOfficeTime, toDay } from "../../lib/format.js";
 import { MonthView, dayFacts, thisMonth } from "./month.jsx";
+import { isUrdu, t } from "../../i18n/index.js";
 
 const LONG = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
 
@@ -34,8 +35,8 @@ export default function MyAttendancePage() {
 
       <section className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-card">
         <div className="p-space-md">
-          <h2 className="text-title-md text-on-surface">My correction requests</h2>
-          <p className="text-body-sm text-on-surface-variant">HR approves or rejects them.</p>
+          <h2 className="text-title-md text-on-surface">{t("My correction requests")}</h2>
+          <p className="text-body-sm text-on-surface-variant">{t("HR approves or rejects them.")}</p>
         </div>
         <RequestList key={version} path="/attendance/corrections/me" noun="request"
           empty={<Empty icon="history" title="No correction requests">Choose a day above if a time is wrong or missing.</Empty>}
@@ -54,9 +55,9 @@ export default function MyAttendancePage() {
 }
 
 export const requestedTimes = (c) => [
-  c.requested_check_in && `Check in ${formatOfficeTime(c.requested_check_in)}`,
-  c.requested_check_out && `Check out ${formatOfficeTime(c.requested_check_out)}`,
-].filter(Boolean).join(", ");
+  c.requested_check_in && t("Check in {time}", { time: formatOfficeTime(c.requested_check_in) }),
+  c.requested_check_out && t("Check out {time}", { time: formatOfficeTime(c.requested_check_out) }),
+].filter(Boolean).join(isUrdu() ? "، " : ", ");
 
 function DayDialog({ entry, onClose, onCorrect }) {
   // The server accepts corrections for the last 30 days
@@ -67,7 +68,7 @@ function DayDialog({ entry, onClose, onCorrect }) {
     <Modal title={formatDay(entry.date, LONG)} icon="calendar_month" onClose={onClose}>
       <div className="space-y-space-md p-space-lg">
         <Facts rows={dayFacts(entry)} />
-        {!open && <p className="text-body-md text-on-surface-variant">Corrections can only be requested for the last 30 days.</p>}
+        {!open && <p className="text-body-md text-on-surface-variant">{t("Corrections can only be requested for the last 30 days.")}</p>}
       </div>
       <div className="flex justify-end gap-space-sm bg-surface-container-low px-space-lg py-space-md">
         <Button type="button" variant="secondary" data-cancel onClick={onClose}>Close</Button>
@@ -106,11 +107,11 @@ function CorrectionForm({ entry, onClose, onSaved }) {
       <form onSubmit={save}>
         <div className="space-y-space-md p-space-lg">
           <p className="text-body-md text-on-surface-variant">
-            {blank ? "This day has no record, so give both times." : "Fill in only the time that is wrong or missing."} Use office time.
+            {t(blank ? "This day has no record, so give both times. Use office time." : "Fill in only the time that is wrong or missing. Use office time.")}
           </p>
           <div className="grid gap-space-md sm:grid-cols-2">
-            <Field label="Correct check in" type="time" {...bind("check_in")} required={blank} hint={blank ? undefined : `Now: ${formatOfficeTime(entry.check_in)}`} />
-            <Field label="Correct check out" type="time" {...bind("check_out")} required={blank} hint={blank ? undefined : `Now: ${formatOfficeTime(entry.check_out)}`} />
+            <Field label="Correct check in" type="time" {...bind("check_in")} required={blank} hint={blank ? undefined : t("Now: {time}", { time: formatOfficeTime(entry.check_in) })} />
+            <Field label="Correct check out" type="time" {...bind("check_out")} required={blank} hint={blank ? undefined : t("Now: {time}", { time: formatOfficeTime(entry.check_out) })} />
           </div>
           <TextArea label="Reason" {...bind("reason")} required minLength={5} maxLength={500} rows={3} />
           {error && <Alert>{error}</Alert>}
@@ -137,7 +138,7 @@ function CancelCorrection({ request, onClose, onDone }) {
   }
   return (
     <ConfirmDialog title="Cancel this request?" label="Cancel request" dismiss="Keep it" busyLabel="Cancelling…" busy={busy} error={error} onConfirm={confirm} onClose={onClose}>
-      Your attendance for {formatDay(request.date, LONG)} stays as it is. You can send a new request later.
+      {t("Your attendance for {date} stays as it is. You can send a new request later.", { date: formatDay(request.date, LONG) })}
     </ConfirmDialog>
   );
 }

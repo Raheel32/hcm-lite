@@ -125,8 +125,8 @@ function RiskRow({ risk: r }) {
           <span aria-hidden="true" className="hidden h-2 w-32 overflow-hidden rounded-full bg-surface-container-highest md:block">
             <span className="block h-full rounded-full bg-on-surface-variant" style={{ width: `${r.score}%` }} />
           </span>
-          <span className="tabular w-8 text-right text-title-md text-on-surface"><span className="sr-only">Score </span>{r.score}</span>
-          <span className="text-right sm:w-20"><Pill tone={tone}>{label}</Pill></span>
+          <span className="tabular w-8 text-end text-title-md text-on-surface"><span className="sr-only">Score </span>{r.score}</span>
+          <span className="text-end sm:w-20"><Pill tone={tone}>{label}</Pill></span>
           <Icon name="expand_more" className="text-[20px] text-on-surface-variant transition-transform group-open:rotate-180" />
         </summary>
         <div className="border-t border-surface-container px-space-md pb-space-md pt-space-sm">
@@ -161,18 +161,18 @@ function HowItWorks({ data }) {
     <details className="rounded-xl bg-surface-container-lowest p-space-lg shadow-card">
       <summary className="cursor-pointer text-title-md text-on-surface">How the score is worked out</summary>
       <div className="mt-space-md overflow-x-auto">
-        <table className="w-full text-left text-body-md">
-          <thead><tr className="text-label-sm uppercase tracking-wider text-on-surface-variant"><th className="py-2 pr-3">Sign</th><th className="py-2 pr-3">Counts when</th><th className="py-2 text-right">Points</th></tr></thead>
+        <table className="w-full text-start text-body-md">
+          <thead><tr className="text-label-sm uppercase tracking-wider text-on-surface-variant"><th className="py-2 pe-3">Sign</th><th className="py-2 pe-3">Counts when</th><th className="py-2 text-end">Points</th></tr></thead>
           <tbody>
             {rules.map(([sign, when, points]) => (
               <tr key={sign} className="border-t border-surface-container align-top">
-                <td className="py-2 pr-3 text-on-surface">{sign}</td><td className="py-2 pr-3 text-on-surface-variant">{when}</td><td className="tabular py-2 text-right text-on-surface">{points}</td>
+                <td className="py-2 pe-3 text-on-surface">{sign}</td><td className="py-2 pe-3 text-on-surface-variant">{when}</td><td className="tabular py-2 text-end text-on-surface">{points}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ul className="mt-space-md list-disc space-y-1 pl-5 text-body-md text-on-surface-variant">
+      <ul className="mt-space-md list-disc space-y-1 ps-5 text-body-md text-on-surface-variant">
         <li>Approved leave, sick leave and gender are never used.</li>
         <li>Days count from a person's first check-in, so the time before the company used this app is left out.</li>
         <li>No AI is involved, and nothing on this page is sent to the AI service.</li>

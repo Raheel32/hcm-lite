@@ -139,7 +139,7 @@ function EmployeeTable({ items, isHr }) {
             <td className={TD}><StatusPill status={e.status} /></td>
             <td className={`${TD} tabular hidden whitespace-nowrap xl:table-cell`}>{formatDay(e.join_date, DATE)}</td>
             {isHr && (
-              <td className={`${TD} hidden py-1.5 text-right sm:table-cell`}>
+              <td className={`${TD} hidden py-1.5 text-end sm:table-cell`}>
                 {e.status !== "exited" && <IconButton icon="edit" label={`Edit ${e.full_name}`} onClick={() => navigate(`/employees/${e.id}/edit`)} />}
               </td>
             )}

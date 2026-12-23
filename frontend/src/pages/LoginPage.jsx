@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
+import InstallButton from "../components/InstallButton.jsx";
+import LanguageSwitch from "../components/LanguageSwitch.jsx";
 import { Alert, Button, Field, Icon, Logo } from "../components/ui.jsx";
 import { CodeField } from "./TwoStepPage.jsx";
+import { t } from "../i18n/index.js";
 
 // What the app really does: no invented numbers or certifications on the sign-in page
 const FEATURES = [
@@ -52,15 +55,15 @@ export default function LoginPage({ setupEmail = "" }) {
       <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-xl bg-surface-container-lowest shadow-modal lg:grid-cols-12">
         {/* Brand panel */}
         <section className="relative hidden flex-col justify-between overflow-hidden bg-inverse-surface p-space-xl text-inverse-on-surface lg:col-span-5 lg:flex">
-          <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-secondary/20 blur-3xl" />
+          <div className="pointer-events-none absolute -start-24 -top-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -end-16 h-80 w-80 rounded-full bg-secondary/20 blur-3xl" />
           <div className="relative z-10 flex flex-col gap-space-lg">
             <Logo dark subtitle="People operations" />
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-secondary-container/30 px-3 py-1 text-label-md text-secondary-fixed">
               <Icon name="auto_awesome" filled className="text-[16px]" />
-              AI assistant included
+              {t("AI assistant included")}
             </span>
-            <h1 className="text-headline-lg text-white">HR, attendance and payroll in one place</h1>
+            <h1 className="text-headline-lg text-white">{t("HR, attendance and payroll in one place")}</h1>
             <ul className="mt-space-sm space-y-space-lg">
               {FEATURES.map((f) => (
                 <li key={f.title} className="flex gap-space-md">
@@ -68,8 +71,8 @@ export default function LoginPage({ setupEmail = "" }) {
                     <Icon name={f.icon} className="text-[22px]" />
                   </div>
                   <div>
-                    <p className="text-title-md text-white">{f.title}</p>
-                    <p className="text-body-md text-outline-variant">{f.text}</p>
+                    <p className="text-title-md text-white">{t(f.title)}</p>
+                    <p className="text-body-md text-outline-variant">{t(f.text)}</p>
                   </div>
                 </li>
               ))}
@@ -79,10 +82,13 @@ export default function LoginPage({ setupEmail = "" }) {
 
         {/* Form */}
         <section className="flex flex-col justify-center gap-space-lg p-space-lg sm:p-space-xl lg:col-span-7 lg:px-16 lg:py-16">
-          <div className="lg:hidden"><Logo /></div>
+          <div className="flex items-center justify-between gap-space-sm lg:justify-end">
+            <div className="lg:hidden"><Logo /></div>
+            <LanguageSwitch />
+          </div>
           <div>
-            <h2 className="text-headline-md text-on-surface">{mfaToken ? "Enter your code" : "Sign in to HCM Lite"}</h2>
-            <p className="mt-1 text-body-lg text-on-surface-variant">{mfaToken ? "Open your authenticator app and enter the 6-digit code for HCM Lite." : "Enter your work email and password to open your dashboard."}</p>
+            <h2 className="text-headline-md text-on-surface">{t(mfaToken ? "Enter your code" : "Sign in to HCM Lite")}</h2>
+            <p className="mt-1 text-body-lg text-on-surface-variant">{t(mfaToken ? "Open your authenticator app and enter the 6-digit code for HCM Lite." : "Enter your work email and password to open your dashboard.")}</p>
           </div>
 
           {setupEmail && !mfaToken && <Alert tone="success" title="Setup complete">Sign in with the Admin account you just created.</Alert>}
@@ -104,9 +110,9 @@ export default function LoginPage({ setupEmail = "" }) {
           </form>
 
           {!mfaToken && <Alert tone="info" title="First time signing in?">
-            Use the temporary password you were given. You will be asked to choose your own right after.
-            Forgot your password? Ask your HR team or Admin to reset it.
+            {t("Use the temporary password you were given. You will be asked to choose your own right after. Forgot your password? Ask your HR team or Admin to reset it.")}
           </Alert>}
+          <InstallButton className="self-center px-3 py-2 text-primary hover:underline" />
         </section>
       </div>
     </main>

@@ -119,7 +119,7 @@ function Table({ tab, rows, canEdit, onOpen }) {
             <th className={TH}>Name</th>
             {tab === "leave" && <><th className={TH}>Yearly quota</th><th className={TH}>Pay</th></>}
             {!isHoliday && <th className={TH}>Status</th>}
-            {canEdit && <th className={`${TH} text-right`}><span className="sr-only">Actions</span></th>}
+            {canEdit && <th className={`${TH} text-end`}><span className="sr-only">Actions</span></th>}
           </tr>
         </thead>
         <tbody>
@@ -140,7 +140,7 @@ function Table({ tab, rows, canEdit, onOpen }) {
               )}
               {!isHoliday && <td className={TD}><Pill tone={r.is_active ? "teal" : "blue"}>{r.is_active ? "Active" : "Inactive"}</Pill></td>}
               {canEdit && (
-                <td className={`${TD} whitespace-nowrap py-1.5 text-right`}>
+                <td className={`${TD} whitespace-nowrap py-1.5 text-end`}>
                   <IconButton icon="edit" label={`Edit ${r.name}`} onClick={() => onOpen("form", r)} />
                   {isHoliday && <IconButton icon="delete" danger label={`Delete ${r.name}`} onClick={() => onOpen("delete", r)} />}
                 </td>

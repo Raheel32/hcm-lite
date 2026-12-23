@@ -6,6 +6,7 @@ import { LeaveBalances } from "../../components/LeaveBalances.jsx";
 import { Alert, Button } from "../../components/ui.jsx";
 import { formatDay, formatDuration, formatMoney, formatMonth, formatOfficeTime, parseDay, plural, toDay } from "../../lib/format.js";
 import { Announcements } from "./shared.jsx";
+import { locale, ltr, t } from "../../i18n/index.js";
 
 export default function EmployeeDashboard() {
   const { data, error, reload } = useApi("/dashboard/me");
@@ -13,10 +14,10 @@ export default function EmployeeDashboard() {
   if (!data) return <DashboardSkeleton />;
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? "Good morning, {name}" : hour < 17 ? "Good afternoon, {name}" : "Good evening, {name}";
   return (
     <div className="space-y-space-lg">
-      <PageHeader title={`${greeting}, ${data.employee.full_name.split(" ")[0]}`} subtitle={`${data.employee.full_name} · ${data.employee.employee_code}`} />
+      <PageHeader title={t(greeting, { name: data.employee.full_name.split(" ")[0] })} subtitle={`${data.employee.full_name} · ${data.employee.employee_code}`} />
       <div className="grid gap-space-lg lg:grid-cols-5">
         <TodayCard today={data.today} lateCount={data.late_count_month} month={data.month} onChange={reload} />
         <WeekCard week={data.week} today={data.today} />
@@ -75,23 +76,23 @@ function TodayCard({ today, lateCount, month, onChange }) {
 
   return (
     <Card title="Today" className="lg:col-span-3" action={status && <Pill tone={status[0]}>{status[1]}</Pill>}
-      subtitle={now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
+      subtitle={now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
       <div className="flex flex-wrap items-end justify-between gap-space-md">
         <div>
-          <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">Your local time</p>
+          <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">{t("Your local time")}</p>
           <p className="tabular text-headline-lg text-on-surface sm:text-display">
-            {now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+            {ltr(now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" }))}
           </p>
         </div>
-        {working && <p className="tabular rounded-lg bg-surface-container px-3 py-2 text-title-md text-primary">Working for {formatDuration(now - new Date(today.check_in))}</p>}
-        {done && <p className="tabular rounded-lg bg-surface-container px-3 py-2 text-title-md text-primary">Worked {formatDuration(today.worked_hours * 3600000)}</p>}
+        {working && <p className="tabular rounded-lg bg-surface-container px-3 py-2 text-title-md text-primary">{t("Working for {time}", { time: formatDuration(now - new Date(today.check_in)) })}</p>}
+        {done && <p className="tabular rounded-lg bg-surface-container px-3 py-2 text-title-md text-primary">{t("Worked {time}", { time: formatDuration(today.worked_hours * 3600000) })}</p>}
       </div>
 
       <dl className="my-space-lg grid grid-cols-1 gap-space-sm sm:grid-cols-3">
         {[
-          ["Checked in", formatOfficeTime(today?.check_in)],
-          ["Checked out", formatOfficeTime(today?.check_out)],
-          [`Late in ${formatMonth(month).split(" ")[0]}`, plural(lateCount, "day")],
+          [t("Checked in"), formatOfficeTime(today?.check_in)],
+          [t("Checked out"), formatOfficeTime(today?.check_out)],
+          [t("Late in {month}", { month: parseDay(`${month}-01`).toLocaleDateString(locale(), { month: "long" }) }), plural(lateCount, "day")],
         ].map(([label, value]) => (
           <div key={label} className="rounded-lg bg-surface-container-low p-space-md">
             <dt className="text-body-sm text-on-surface-variant">{label}</dt>
@@ -103,22 +104,22 @@ function TodayCard({ today, lateCount, month, onChange }) {
       {error && <div className="mb-space-md"><Alert onClose={() => setError("")}>{error}</Alert></div>}
 
       <div className="mt-auto flex flex-wrap items-center gap-space-sm">
-        {!today && <p className="text-body-md text-on-surface-variant">Check-in opens on your joining date.</p>}
+        {!today && <p className="text-body-md text-on-surface-variant">{t("Check-in opens on your joining date.")}</p>}
         {today && !today.check_in && (
           <>
             <Button size="lg" icon="login" disabled={busy} onClick={() => send("check-in")}>{busy ? "Checking in…" : "Check in"}</Button>
-            {DAY_OFF[today.status] && <p className="text-body-md text-on-surface-variant">{DAY_OFF[today.status]}</p>}
+            {DAY_OFF[today.status] && <p className="text-body-md text-on-surface-variant">{t(DAY_OFF[today.status])}</p>}
           </>
         )}
         {working && !confirming && <Button size="lg" variant="danger" icon="logout" onClick={() => setConfirming(true)}>Check out</Button>}
         {working && confirming && (
           <>
-            <p className="w-full text-body-md text-on-surface">Check out now? You can do this only once a day.</p>
+            <p className="w-full text-body-md text-on-surface">{t("Check out now? You can do this only once a day.")}</p>
             <Button size="lg" variant="danger" disabled={busy} onClick={() => send("check-out")}>{busy ? "Checking out…" : "Yes, check out"}</Button>
             <Button size="lg" variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>Keep working</Button>
           </>
         )}
-        {done && <p className="text-body-md text-on-surface-variant">Your day is recorded.</p>}
+        {done && <p className="text-body-md text-on-surface-variant">{t("Your day is recorded.")}</p>}
       </div>
     </Card>
   );
@@ -138,21 +139,21 @@ function WeekCard({ week, today }) {
   const percent = Math.min(100, Math.round(week.percent));
 
   return (
-    <Card title="Hours this week" subtitle={`${formatDay(week.week_start)} to ${formatDay(week.week_end)}`} className="lg:col-span-2">
+    <Card title="Hours this week" subtitle={t("{from} to {to}", { from: formatDay(week.week_start), to: formatDay(week.week_end) })} className="lg:col-span-2">
       <div className="flex items-baseline justify-between gap-space-sm">
         <p className="tabular text-metric-kpi text-on-surface">
-          {Number(week.worked_hours.toFixed(1))} <span className="text-title-md text-on-surface-variant">/ {week.target_hours} h</span>
+          {Number(week.worked_hours.toFixed(1))} <span className="text-title-md text-on-surface-variant">{t("/ {n} h", { n: week.target_hours })}</span>
         </p>
-        <Pill tone="teal">{Math.round(week.percent)}%</Pill>
+        <Pill tone="teal">{ltr(`${Math.round(week.percent)}%`)}</Pill>
       </div>
       <div className="mt-space-sm h-2.5 overflow-hidden rounded-full bg-surface-container" role="progressbar"
-        aria-label="Hours worked this week" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+        aria-label={t("Hours worked this week")} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full bg-primary-container" style={{ width: `${percent}%` }} />
       </div>
-      <p className="mt-2 text-body-sm text-on-surface-variant">{left > 0 ? `${Number(left.toFixed(1))} hours to go` : "Weekly target reached"}</p>
+      <p className="mt-2 text-body-sm text-on-surface-variant">{left > 0 ? t("{n} hours to go", { n: Number(left.toFixed(1)) }) : t("Weekly target reached")}</p>
 
       <div className="mt-auto pt-space-lg">
-        <p className="mb-space-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Completed days, in hours</p>
+        <p className="mb-space-sm text-label-sm uppercase tracking-wider text-on-surface-variant">{t("Completed days, in hours")}</p>
         <ul className="flex gap-space-xs">
           {days.map((d) => {
             const hours = entries[d]?.worked_hours;
@@ -201,12 +202,12 @@ function PayslipCard({ slip }) {
       {!slip ? <Empty icon="receipt_long" title="No payslip yet">It appears here after the Admin finalizes payroll.</Empty> : (
         <>
           <div className="rounded-lg bg-surface-container-low p-space-lg">
-            <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">Net pay</p>
+            <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">{t("Net pay")}</p>
             <p className="tabular text-headline-lg-mobile text-on-surface sm:text-headline-lg">{formatMoney(slip.net_pay)}</p>
           </div>
           <dl className="my-space-md space-y-2 text-body-md">
-            <div className="flex justify-between gap-2"><dt className="text-on-surface-variant">Gross pay</dt><dd className="tabular text-on-surface">{formatMoney(slip.gross_pay)}</dd></div>
-            <div className="flex justify-between gap-2"><dt className="text-on-surface-variant">Deductions and tax</dt><dd className="tabular text-on-surface">{formatMoney(slip.gross_pay - slip.net_pay)}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-on-surface-variant">{t("Gross pay")}</dt><dd className="tabular text-on-surface">{formatMoney(slip.gross_pay)}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-on-surface-variant">{t("Deductions and tax")}</dt><dd className="tabular text-on-surface">{formatMoney(slip.gross_pay - slip.net_pay)}</dd></div>
           </dl>
           {error && <div className="mb-space-md"><Alert onClose={() => setError("")}>{error}</Alert></div>}
           <Button icon="download" disabled={busy} onClick={download} className="mt-auto">{busy ? "Preparing…" : "Download PDF"}</Button>

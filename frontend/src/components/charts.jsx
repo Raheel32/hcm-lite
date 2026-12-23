@@ -4,7 +4,7 @@ import { Icon } from "./ui.jsx";
 // Small charts in plain HTML. Colours were checked for colour-blind separation on white:
 // the stacked charts also carry a legend, a tooltip and a table, so colour is never the only cue.
 
-const TIP = "pointer-events-none absolute bottom-full z-20 mb-2 hidden w-max max-w-[14rem] rounded-lg bg-inverse-surface px-3 py-2 text-left text-body-sm text-white shadow-flyout group-hover:block group-focus-visible:block";
+const TIP = "pointer-events-none absolute bottom-full z-20 mb-2 hidden w-max max-w-[14rem] rounded-lg bg-inverse-surface px-3 py-2 text-start text-body-sm text-white shadow-flyout group-hover:block group-focus-visible:block";
 
 // Horizontal bars, one colour: the length carries the value and the label names it.
 // rows: [{ key, label, value, tip }]
@@ -18,10 +18,10 @@ export function BarList({ rows, format }) {
             <span className="truncate text-title-sm text-on-surface">{r.label}</span>
             <span className="tabular shrink-0 text-title-sm text-on-surface">{format(r.value)}</span>
           </div>
-          <div className="h-2.5 rounded-r bg-surface-container">
-            <div className="h-full rounded-r bg-primary-container" style={{ width: `${max ? (r.value / max) * 100 : 0}%` }} />
+          <div className="h-2.5 rounded-e bg-surface-container">
+            <div className="h-full rounded-e bg-primary-container" style={{ width: `${max ? (r.value / max) * 100 : 0}%` }} />
           </div>
-          {r.tip && <span role="tooltip" className={`${TIP} left-0`}>{r.tip}</span>}
+          {r.tip && <span role="tooltip" className={`${TIP} start-0`}>{r.tip}</span>}
         </li>
       ))}
     </ul>
@@ -90,16 +90,16 @@ export function Columns({ points, series, format = String, formatAxis = format, 
 
       {asTable ? (
         <div className="max-h-60 overflow-auto">
-          <table className="tabular w-full text-left text-body-md">
+          <table className="tabular w-full text-start text-body-md">
             <caption className="sr-only">{caption}</caption>
             <thead className="sticky top-0 bg-surface-container-lowest text-label-md text-on-surface-variant">
-              <tr><th className="py-2 pr-3">Period</th>{series.map((s) => <th key={s.key} className="px-2 py-2 text-right">{s.label}</th>)}</tr>
+              <tr><th className="py-2 pe-3">Period</th>{series.map((s) => <th key={s.key} className="px-2 py-2 text-end">{s.label}</th>)}</tr>
             </thead>
             <tbody>
               {points.map((p) => (
                 <tr key={p.key} className="border-t border-surface-container">
-                  <td className="whitespace-nowrap py-2 pr-3">{p.title}</td>
-                  {series.map((s) => <td key={s.key} className="px-2 py-2 text-right">{format(p.values[s.key])}</td>)}
+                  <td className="whitespace-nowrap py-2 pe-3">{p.title}</td>
+                  {series.map((s) => <td key={s.key} className="px-2 py-2 text-end">{format(p.values[s.key])}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -107,7 +107,7 @@ export function Columns({ points, series, format = String, formatAxis = format, 
         </div>
       ) : (
         <div className="flex gap-2" role="group" aria-label={caption}>
-          <div className="tabular flex h-48 flex-col justify-between text-right text-body-sm text-on-surface-variant" aria-hidden="true">
+          <div className="tabular flex h-48 flex-col justify-between text-end text-body-sm text-on-surface-variant" aria-hidden="true">
             {[max, max / 2, 0].map((t) => <span key={t} className="-my-2">{formatAxis(t)}</span>)}
           </div>
           <div className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export function Columns({ points, series, format = String, formatAxis = format, 
                         <div key={s.key} style={{ flexGrow: p.values[s.key], flexBasis: 0, background: s.color }} />
                       ))}
                     </div>
-                    <div role="tooltip" className={`${TIP} ${i < points.length / 2 ? "left-0" : "right-0"}`} style={{ bottom: "auto", top: 0 }}>
+                    <div role="tooltip" className={`${TIP} ${i < points.length / 2 ? "start-0" : "end-0"}`} style={{ bottom: "auto", top: 0 }}>
                       <p className="mb-1 text-label-md">{p.title}</p>
                       {series.map((s) => (
                         <p key={s.key} className="flex items-center gap-1.5">

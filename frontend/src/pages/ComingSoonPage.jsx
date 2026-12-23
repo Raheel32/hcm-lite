@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Icon } from "../components/ui.jsx";
+import { t } from "../i18n/index.js";
 
 // Any address that matches no screen
 export default function ComingSoonPage() {
@@ -8,9 +9,9 @@ export default function ComingSoonPage() {
       <div className="mb-space-md flex h-16 w-16 items-center justify-center rounded-full bg-surface-container-low text-outline">
         <Icon name="search" className="text-[32px]" />
       </div>
-      <p className="text-title-md text-on-surface">Page not found</p>
-      <p className="mt-1 text-body-sm text-on-surface-variant">The address may be wrong, or the page is not for your role.</p>
-      <Link to="/" className="mt-space-md text-title-sm text-primary hover:underline">Go to the dashboard</Link>
+      <p className="text-title-md text-on-surface">{t("Page not found")}</p>
+      <p className="mt-1 text-body-sm text-on-surface-variant">{t("The address may be wrong, or the page is not for your role.")}</p>
+      <Link to="/" className="mt-space-md text-title-sm text-primary hover:underline">{t("Go to the dashboard")}</Link>
     </div>
   );
 }

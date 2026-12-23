@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { ICONS } from "./icons.js";
+import { tx } from "../i18n/index.js";
 
 // Shared building blocks, styled from the Stitch design system (hcm_lite/DESIGN.md).
+
+const MIRRORED = ["arrow_back", "arrow_forward", "chevron_left", "chevron_right", "login", "logout"]; // these point the other way in Urdu
 
 export function Icon({ name, filled = false, className = "" }) {
   if (import.meta.env.DEV && !ICONS.includes(name)) console.error(`Icon "${name}" is missing from components/icons.js`);
   return (
-    <span aria-hidden="true" className={`icon ${filled ? "icon-filled" : ""} ${className}`}>
+    <span aria-hidden="true" className={`icon ${filled ? "icon-filled" : ""} ${MIRRORED.includes(name) ? "rtl:-scale-x-100" : ""} ${className}`}>
       {name}
     </span>
   );
@@ -24,7 +27,7 @@ export function Logo({ dark = false, subtitle }) {
         </span>
         {subtitle && (
           <span className={`text-label-sm uppercase tracking-wider ${dark ? "text-outline-variant" : "text-outline"}`}>
-            {subtitle}
+            {tx(subtitle)}
           </span>
         )}
       </div>
@@ -53,7 +56,7 @@ export function Button({ children, variant = "primary", size = "md", icon, iconR
       {...props}
     >
       {icon && <Icon name={icon} className="text-[20px]" />}
-      {children}
+      {tx(children)}
       {iconRight && <Icon name={iconRight} className="text-[20px]" />}
     </button>
   );
@@ -66,29 +69,29 @@ export function Field({ label, hint, id, icon, type = "text", aside, ...props })
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="block text-title-sm text-on-surface">{label}</label>
+        <label htmlFor={id} className="block text-title-sm text-on-surface">{tx(label)}</label>
         {aside}
       </div>
       <div className="relative flex items-center">
-        {icon && <Icon name={icon} className="pointer-events-none absolute left-3 text-[20px] text-outline" />}
+        {icon && <Icon name={icon} className="pointer-events-none absolute start-3 text-[20px] text-outline" />}
         <input
           id={id}
           type={isPassword && visible ? "text" : type}
-          className={`block w-full rounded-lg border border-on-surface/15 bg-surface-container-lowest py-2.5 text-body-lg text-on-surface placeholder:text-[#9ca3af] outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 ${icon ? "pl-10" : "pl-3.5"} ${isPassword ? "pr-11" : "pr-3.5"}`}
+          className={`block w-full rounded-lg border border-on-surface/15 bg-surface-container-lowest py-2.5 text-body-lg text-on-surface placeholder:text-[#9ca3af] outline-none transition [unicode-bidi:plaintext] focus:border-primary focus:ring-2 focus:ring-primary/25 ${icon ? "ps-10" : "ps-3.5"} ${isPassword ? "pe-11" : "pe-3.5"}`}
           {...props}
         />
         {isPassword && (
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
-            className="absolute right-2 rounded-md p-1.5 text-outline hover:text-on-surface"
-            aria-label={visible ? "Hide password" : "Show password"}
+            className="absolute end-2 rounded-md p-1.5 text-outline hover:text-on-surface"
+            aria-label={tx(visible ? "Hide password" : "Show password")}
           >
             <Icon name={visible ? "visibility_off" : "visibility"} className="text-[20px]" />
           </button>
         )}
       </div>
-      {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
+      {hint && <p className="text-body-sm text-on-surface-variant">{tx(hint)}</p>}
     </div>
   );
 }
@@ -107,11 +110,11 @@ export function Alert({ children, tone = "error", title, onClose }) {
     <div role={tone === "error" ? "alert" : "status"} className={`flex gap-3 rounded-lg px-4 py-3 text-body-md ${style}`}>
       <Icon name={icon} className={`mt-0.5 text-[20px] ${tone === "info" ? "text-ai" : ""}`} />
       <div className="min-w-0 flex-1 whitespace-pre-line">
-        {title && <p className="text-title-sm">{title}</p>}
-        {children}
+        {title && <p className="text-title-sm">{tx(title)}</p>}
+        {tx(children)}
       </div>
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Dismiss" className="self-start opacity-70 hover:opacity-100">
+        <button type="button" onClick={onClose} aria-label={tx("Dismiss")} className="self-start opacity-70 hover:opacity-100">
           <Icon name="close" className="text-[18px]" />
         </button>
       )}
@@ -124,7 +127,7 @@ export function Check({ ok, children }) {
   return (
     <li className={`flex items-center gap-2 text-body-sm ${ok ? "text-primary" : "text-on-surface-variant"}`}>
       <Icon name={ok ? "check_circle" : "radio_button_unchecked"} className="text-[18px]" />
-      {children}
+      {tx(children)}
     </li>
   );
 }

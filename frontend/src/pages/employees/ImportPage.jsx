@@ -73,7 +73,7 @@ export default function ImportPage() {
       <PageHeader title="Import employees" subtitle="Register up to 200 people from one CSV file. Each person also gets a login." />
 
       <Card title="1. Prepare the file" subtitle="The template has all the headings. Fill in one row per employee in Excel or Google Sheets.">
-        <ul className="mb-space-md list-disc space-y-1 pl-5 text-body-md text-on-surface-variant">
+        <ul className="mb-space-md list-disc space-y-1 ps-5 text-body-md text-on-surface-variant">
           <li>Needed: full_name, email, department, designation, join_date and basic_salary (the basic pay per month). The other columns are optional.</li>
           <li>Departments and designations must already exist in Organization Setup, with the same names.</li>
           <li>Write dates as year-month-day, like 2026-12-23. In Excel, save as “CSV UTF-8”.</li>
@@ -122,7 +122,7 @@ function Preview({ rows }) {
             <th className={TH}>Employee</th>
             <th className={`${TH} hidden md:table-cell`}>Job</th>
             <th className={`${TH} hidden w-32 lg:table-cell`}>Joining</th>
-            <th className={`${TH} hidden w-36 text-right sm:table-cell`}>Basic salary</th>
+            <th className={`${TH} hidden w-36 text-end sm:table-cell`}>Basic salary</th>
           </tr>
         </thead>
         <tbody>
@@ -132,11 +132,11 @@ function Preview({ rows }) {
               <td className={`${TD} align-top`}>
                 <span className="block text-title-sm text-on-surface [overflow-wrap:anywhere]">{r.full_name || "No name"}</span>
                 <span className="block text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{r.email || "No email"}</span>
-                {r.errors.length > 0 && <ul className="mt-1 list-disc pl-4 text-body-sm text-error [overflow-wrap:anywhere]">{r.errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+                {r.errors.length > 0 && <ul className="mt-1 list-disc ps-4 text-body-sm text-error [overflow-wrap:anywhere]">{r.errors.map((e) => <li key={e}>{e}</li>)}</ul>}
               </td>
               <td className={`${TD} hidden align-top [overflow-wrap:anywhere] md:table-cell`}>{r.designation}<span className="block text-body-sm text-on-surface-variant">{r.department}</span></td>
               <td className={`${TD} tabular hidden align-top lg:table-cell`}>{r.join_date}</td>
-              <td className={`${TD} tabular hidden text-right align-top sm:table-cell`}>{formatMoney(r.basic_salary)}</td>
+              <td className={`${TD} tabular hidden text-end align-top sm:table-cell`}>{formatMoney(r.basic_salary)}</td>
             </tr>
           ))}
         </tbody>

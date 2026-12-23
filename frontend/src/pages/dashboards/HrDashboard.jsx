@@ -97,7 +97,7 @@ function Content({ data, filters }) {
           {data.top_late_comers.length === 0 ? <Empty icon="schedule" title="No late arrivals" /> : (
             <ul className="space-y-space-sm">
               {data.top_late_comers.map((p) => (
-                <li key={p.employee_id} className="flex items-center gap-space-md rounded-lg bg-surface-container-low p-space-sm pr-space-md">
+                <li key={p.employee_id} className="flex items-center gap-space-md rounded-lg bg-surface-container-low p-space-sm pe-space-md">
                   <Avatar name={p.full_name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-title-sm text-on-surface">{p.full_name}</p>
@@ -176,7 +176,7 @@ function PendingInbox({ total, department }) {
           <>
             <ul className="space-y-space-sm">
               {rows.map((r) => (
-                <li key={r.key} className="flex items-center gap-space-md rounded-lg bg-surface-container-low p-space-sm pr-space-md">
+                <li key={r.key} className="flex items-center gap-space-md rounded-lg bg-surface-container-low p-space-sm pe-space-md">
                   <Avatar name={r.name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-title-sm text-on-surface">{r.name}</p>
@@ -205,24 +205,24 @@ function LeaveUse({ rows, year }) {
     <Card title="Leave used against quota" subtitle={`Approved days in ${year}, by department and type`}>
       {limited.length === 0 ? <Empty icon="event_available" title="No leave quotas to compare yet" /> : (
         <div className="max-h-80 overflow-auto">
-          <table className="tabular w-full min-w-[32rem] text-left text-body-md">
+          <table className="tabular w-full min-w-[32rem] text-start text-body-md">
             <thead className="sticky top-0 bg-surface-container-lowest text-label-md text-on-surface-variant">
               <tr>
-                <th className="py-2 pr-3">Department</th>
+                <th className="py-2 pe-3">Department</th>
                 <th className="px-3 py-2">Leave type</th>
-                <th className="px-3 py-2 text-right">Used</th>
-                <th className="px-3 py-2 text-right">Quota</th>
-                <th className="py-2 pl-3 text-right">Share</th>
+                <th className="px-3 py-2 text-end">Used</th>
+                <th className="px-3 py-2 text-end">Quota</th>
+                <th className="py-2 ps-3 text-end">Share</th>
               </tr>
             </thead>
             <tbody>
               {limited.map((r) => (
                 <tr key={`${r.department_id}-${r.leave_type_id}`} className="border-t border-surface-container">
-                  <td className="py-2.5 pr-3 text-on-surface">{r.department}</td>
+                  <td className="py-2.5 pe-3 text-on-surface">{r.department}</td>
                   <td className="px-3 py-2.5">{r.leave_type}</td>
-                  <td className="px-3 py-2.5 text-right">{r.approved_days}</td>
-                  <td className="px-3 py-2.5 text-right">{r.quota_total}</td>
-                  <td className="py-2.5 pl-3 text-right text-on-surface">{formatPercent(r.utilization_percent)}</td>
+                  <td className="px-3 py-2.5 text-end">{r.approved_days}</td>
+                  <td className="px-3 py-2.5 text-end">{r.quota_total}</td>
+                  <td className="py-2.5 ps-3 text-end text-on-surface">{formatPercent(r.utilization_percent)}</td>
                 </tr>
               ))}
             </tbody>

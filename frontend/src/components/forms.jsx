@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Alert, Button, Icon } from "./ui.jsx";
+import { isUrdu, ltr, t, tx } from "../i18n/index.js";
 
 // Dialogs, form fields and table pieces shared by the management screens.
 
@@ -16,7 +17,7 @@ export function Modal({ title, subtitle, icon, onClose, children }) {
   return (
     <dialog
       ref={ref}
-      aria-label={title}
+      aria-label={tx(title)}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClose={() => { if (ref.current && !ref.current.open) onClose(); }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl bg-surface-container-lowest p-0 text-on-surface shadow-modal backdrop:bg-inverse-surface/50"
@@ -28,10 +29,10 @@ export function Modal({ title, subtitle, icon, onClose, children }) {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <h2 className="text-title-md [overflow-wrap:anywhere]">{title}</h2>
-          {subtitle && <p className="text-body-sm text-on-surface-variant">{subtitle}</p>}
+          <h2 className="text-title-md [overflow-wrap:anywhere]">{tx(title)}</h2>
+          {subtitle && <p className="text-body-sm text-on-surface-variant">{tx(subtitle)}</p>}
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-low">
+        <button type="button" onClick={onClose} aria-label={tx("Close")} className="rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-low">
           <Icon name="close" className="text-[20px]" />
         </button>
       </div>
@@ -67,15 +68,15 @@ const CONTROL = "block w-full rounded-lg border border-on-surface/15 bg-surface-
 export function SelectField({ label, hint, id, options, placeholder, ...props }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-title-sm text-on-surface">{label}</label>
+      <label htmlFor={id} className="block text-title-sm text-on-surface">{tx(label)}</label>
       <div className="relative flex items-center">
-        <select id={id} className={`${CONTROL} appearance-none py-2.5 pl-3.5 pr-10`} {...props}>
-          {placeholder && <option value="">{placeholder}</option>}
-          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <select id={id} className={`${CONTROL} appearance-none py-2.5 ps-3.5 pe-10`} {...props}>
+          {placeholder && <option value="">{tx(placeholder)}</option>}
+          {options.map((o) => <option key={o.value} value={o.value}>{tx(o.label)}</option>)}
         </select>
-        <Icon name="expand_more" className="pointer-events-none absolute right-3 text-[20px] text-on-surface-variant" />
+        <Icon name="expand_more" className="pointer-events-none absolute end-3 text-[20px] text-on-surface-variant" />
       </div>
-      {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
+      {hint && <p className="text-body-sm text-on-surface-variant">{tx(hint)}</p>}
     </div>
   );
 }
@@ -83,9 +84,9 @@ export function SelectField({ label, hint, id, options, placeholder, ...props })
 export function TextArea({ label, hint, id, ...props }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-title-sm text-on-surface">{label}</label>
+      <label htmlFor={id} className="block text-title-sm text-on-surface">{tx(label)}</label>
       <textarea id={id} className={`${CONTROL} px-3.5 py-2.5 placeholder:text-[#9ca3af]`} {...props} />
-      {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
+      {hint && <p className="text-body-sm text-on-surface-variant">{tx(hint)}</p>}
     </div>
   );
 }
@@ -105,23 +106,23 @@ export function CheckField({ label, hint, ...props }) {
 export function SearchBox({ label, value, onChange, className = "" }) {
   return (
     <div className={`relative flex items-center ${className}`}>
-      <Icon name="search" className="pointer-events-none absolute left-3 text-[20px] text-outline" />
+      <Icon name="search" className="pointer-events-none absolute start-3 text-[20px] text-outline" />
       <input type="search" aria-label={label} placeholder={label} value={value} maxLength={100}
-        onChange={(e) => onChange(e.target.value)} className={`${CONTROL} py-2 pl-10 pr-3`} />
+        onChange={(e) => onChange(e.target.value)} className={`${CONTROL} py-2 ps-10 pe-3`} />
     </div>
   );
 }
 
 export function IconButton({ icon, label, danger = false, ...props }) {
   return (
-    <button type="button" aria-label={label} title={label}
+    <button type="button" aria-label={tx(label)} title={tx(label)}
       className={`rounded-lg p-2 text-on-surface-variant hover:bg-surface-container ${danger ? "hover:text-error" : "hover:text-primary"}`} {...props}>
       <Icon name={icon} className="text-[20px]" />
     </button>
   );
 }
 
-export const TH = "px-space-md py-3 text-left text-label-sm uppercase tracking-wider text-on-surface-variant";
+export const TH = "px-space-md py-3 text-start text-label-sm uppercase tracking-wider text-on-surface-variant";
 export const TD = "px-space-md py-3 align-middle";
 
 export function Pager({ offset, limit, total, noun, nouns = `${noun}s`, onChange }) {
@@ -130,7 +131,9 @@ export function Pager({ offset, limit, total, noun, nouns = `${noun}s`, onChange
   return (
     <div className="flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-low px-space-md py-3">
       <p className="tabular text-body-md text-on-surface-variant">
-        Showing <strong className="text-on-surface">{from === to ? from : `${from}–${to}`}</strong> of <strong className="text-on-surface">{total}</strong> {total === 1 ? noun : nouns}
+        {isUrdu()
+          ? t("Showing {range} of {total} {things}", { range: ltr(from === to ? from : `${from}–${to}`), total, things: t(total === 1 ? noun : nouns) })
+          : <>Showing <strong className="text-on-surface">{from === to ? from : `${from}–${to}`}</strong> of <strong className="text-on-surface">{total}</strong> {total === 1 ? noun : nouns}</>}
       </p>
       {total > limit && (
         <div className="flex gap-space-sm">

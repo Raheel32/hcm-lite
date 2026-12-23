@@ -195,7 +195,7 @@ function Corrections({ onDecided }) {
             <tbody>
               {[["Check in", "check_in"], ["Check out", "check_out"]].map(([label, key]) => (
                 <tr key={key} className="border-t border-surface-container-high">
-                  <th className={`${TD} text-left font-normal text-on-surface-variant`}>{label}</th>
+                  <th className={`${TD} text-start font-normal text-on-surface-variant`}>{label}</th>
                   <td className={TD}>{formatOfficeTime(open.current?.[key])}</td>
                   <td className={`${TD} text-title-sm text-primary`}>{open[`requested_${key}`] ? formatOfficeTime(open[`requested_${key}`]) : "No change"}</td>
                 </tr>
