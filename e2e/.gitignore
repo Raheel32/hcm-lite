@@ -1,0 +1,9 @@
+# Logins: only the empty template is committed
+.env.e2e
+!.env.e2e.example
+
+# Made by Playwright. Reports and screenshots can show real employee data.
+node_modules/
+playwright-report/
+test-results/
+blob-report/
