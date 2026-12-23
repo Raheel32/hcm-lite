@@ -1,4 +1,5 @@
-from datetime import datetime, time
+from datetime import date, datetime, time
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -45,3 +46,56 @@ class AiSettingsIn(BaseModel):
 
 class AiSettingsOut(AiSettingsIn):
     pass
+
+
+# ---------- payroll rules ----------
+
+class LatePenalty(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    late_penalty_enabled: bool
+    lates_per_penalty: int = Field(ge=1, le=31)
+    penalty_days: Literal[0.5, 1.0]
+
+
+class TaxBand(BaseModel):
+    up_to: float | None = Field(default=None, ge=1, le=1_000_000_000)  # yearly income; empty in the last band
+    rate: float = Field(ge=0, le=100)  # percent
+
+    @field_validator("up_to", "rate")
+    @classmethod
+    def two_decimals(cls, v):
+        return None if v is None else round(v, 2)
+
+
+class TaxTableIn(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    bands: list[TaxBand] = Field(min_length=1, max_length=15)
+
+    @model_validator(mode="after")
+    def check_bands(self):
+        limits = [band.up_to for band in self.bands]
+        if limits[-1] is not None or None in limits[:-1]:
+            raise ValueError("Only the last band has no upper limit")
+        if any(b <= a for a, b in zip(limits, limits[1:-1])):
+            raise ValueError("Each limit must be higher than the one before it")
+        return self
+
+
+class TaxBandOut(BaseModel):
+    from_amount: float
+    up_to: float | None
+    rate: float
+    base_tax: float
+
+
+class TaxTableOut(BaseModel):
+    id: int | None
+    starts_on: date | None
+    bands: list[TaxBandOut]
+
+
+class TaxTableListOut(BaseModel):
+    items: list[TaxTableOut]
+    standard: TaxTableOut  # the table from the brief, used for months before the first saved table
+    current_id: int | None

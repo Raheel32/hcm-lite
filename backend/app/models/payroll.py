@@ -78,3 +78,6 @@ class Payslip(Base):
 
     run = relationship("PayrollRun", back_populates="payslips")
     employee = relationship("Employee")
+    # In their own tables (models/pay_extras.py), read together with the payslip
+    extra = relationship("PayslipExtra", back_populates="payslip", uselist=False, lazy="selectin", cascade="all, delete-orphan")
+    items = relationship("PayslipItem", back_populates="payslip", lazy="selectin", order_by="PayslipItem.id", cascade="all, delete-orphan")

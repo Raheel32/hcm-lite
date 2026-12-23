@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client.js";
 import { useApi } from "../../api/useApi.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
@@ -7,14 +7,34 @@ import { Empty, LoadError, PageHeader } from "../../components/cards.jsx";
 import { Modal, ModalActions, Pager, SelectField, TD, TH } from "../../components/forms.jsx";
 import { Alert, Button } from "../../components/ui.jsx";
 import { formatMonth, timeAgo } from "../../lib/format.js";
+import { Adjustments, Loans, MONTHS, PayrollTabs } from "./ExtrasTabs.jsx";
 import { RunStatus, money } from "./shared.jsx";
 
 const LIMIT = 12;
-const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Date(2000, i, 1).toLocaleDateString("en-GB", { month: "long" }) }));
 
-// Every monthly run. HR creates drafts, the Admin finalizes them.
+const VIEWS = {
+  runs: ["Payroll", null],
+  extras: ["Bonuses and deductions", "One-time amounts for one payroll month. They appear on the payslip."],
+  loans: ["Loans", "Money the company lent to employees."],
+};
+
 export default function RunsPage() {
   const isHr = useAuth().user.role === "hr";
+  const [params, setParams] = useSearchParams();
+  const tab = VIEWS[params.get("tab")] ? params.get("tab") : "runs";
+  const tabs = <PayrollTabs tab={tab} onChange={(key) => setParams(key === "runs" ? {} : { tab: key }, { replace: true })} />;
+  if (tab === "runs") return <Runs isHr={isHr} tabs={tabs} />;
+  return (
+    <div className="space-y-space-lg">
+      <PageHeader title={VIEWS[tab][0]} subtitle={VIEWS[tab][1]} />
+      {tabs}
+      {tab === "extras" ? <Adjustments isHr={isHr} /> : <Loans isHr={isHr} />}
+    </div>
+  );
+}
+
+// Every monthly run. HR creates drafts, the Admin finalizes them.
+function Runs({ isHr, tabs }) {
   const navigate = useNavigate();
   const [offset, setOffset] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -27,6 +47,7 @@ export default function RunsPage() {
       <PageHeader title="Payroll" subtitle={isHr ? "Create a draft for a month, check it, then ask the Admin to finalize it." : "HR prepares drafts. Finalizing locks a month and releases its payslips."}>
         {isHr && <Button icon="add" onClick={() => setCreating(true)}>New draft</Button>}
       </PageHeader>
+      {tabs}
       {notice && <Alert tone="success" onClose={() => setNotice("")}>{notice}</Alert>}
       {!isHr && drafts.data?.total > 0 && <Alert tone="warning" title={`${drafts.data.total === 1 ? "A draft is" : `${drafts.data.total} drafts are`} waiting`}>Open it, check the numbers, then finalize.</Alert>}
 

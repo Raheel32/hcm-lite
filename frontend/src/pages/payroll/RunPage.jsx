@@ -65,11 +65,16 @@ export default function RunPage() {
             <Button variant="secondary" icon="delete" disabled={Boolean(busy)} onClick={() => setDialog("discard")}>Discard draft</Button>
           </>
         )}
-        {draft && role === "admin" && <Button icon="lock" disabled={Boolean(busy)} onClick={() => setDialog("finalize")}>Finalize and lock</Button>}
+        {draft && role === "admin" && <Button icon="lock" disabled={Boolean(busy) || run.needs_recalculation} onClick={() => setDialog("finalize")}>Finalize and lock</Button>}
       </PageHeader>
 
       {notice && <Alert tone="success" onClose={() => setNotice("")}>{notice}</Alert>}
       {error && !dialog && <Alert onClose={() => setError("")}>{error}</Alert>}
+      {run.needs_recalculation && (
+        <Alert tone="warning" title="This draft is out of date">
+          Pay rules, bonuses, deductions or loans changed after it was calculated. {role === "hr" ? "Recalculate it, so the Admin can finalize it." : "Ask HR to recalculate it. Then you can finalize it."}
+        </Alert>
+      )}
       {draft && run.month_in_progress && (
         <Alert tone="warning" title="Calculated before the month ended">
           It was worked out on {formatDay(run.as_of_date, { day: "numeric", month: "long" })}, so later days count as worked. {role === "hr" ? "Recalculate after the month ends." : "Ask HR to recalculate after the month ends."}
@@ -79,8 +84,9 @@ export default function RunPage() {
 
       <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4 xl:gap-space-lg">
         <KpiCard label="Employees paid" icon="groups" value={t.employees} note={`Monthly gross ${short(t.gross_salary)}`} />
-        <KpiCard label="Pay for days employed" icon="payments" tone="blue" unit="PKR" value={whole.format(t.prorated_gross)} note="Before deductions" />
-        <KpiCard label="Deductions and tax" icon="trending_down" tone="red" unit="PKR" value={whole.format(t.attendance_deduction + t.tax)} note={`${short(t.attendance_deduction)} attendance, ${short(t.tax)} tax`} />
+        <KpiCard label="Pay for days employed" icon="payments" tone="blue" unit="PKR" value={whole.format(t.prorated_gross + t.bonus)} note={t.bonus > 0 ? `Including ${short(t.bonus)} bonuses` : "Before deductions"} />
+        <KpiCard label="Deductions and tax" icon="trending_down" tone="red" unit="PKR" value={whole.format(t.prorated_gross + t.bonus - t.net_pay)}
+          note={`${short(t.attendance_deduction)} attendance, ${short(t.tax)} tax${t.other_deductions + t.loan_repayment > 0 ? `, ${short(t.other_deductions + t.loan_repayment)} other and loans` : ""}`} />
         <KpiCard label="Net pay" icon="wallet" tone="teal" unit="PKR" value={whole.format(t.net_pay)} note="Paid to employees" />
       </div>
 

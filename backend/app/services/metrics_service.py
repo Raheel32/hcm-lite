@@ -13,6 +13,7 @@ from app.models.employee import Employee
 from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.leave_config import LeaveType
 from app.models.org import Department, Designation
+from app.models.pay_extras import PayslipExtra
 from app.models.payroll import PayrollRun, Payslip, RunStatus
 from app.services import attendance_service as attendance
 from app.services import calendar_service, settings_service
@@ -171,12 +172,17 @@ def average_gross_by_designation(db: Session, day: date, department_id: int | No
 
 # ---------- payroll (SQL, finalized runs only) ----------
 
+# Money paid for a month before deductions and tax. Payslips from before bonuses existed have no extra row.
+PAID_GROSS = Payslip.prorated_gross + func.coalesce(PayslipExtra.bonus, 0)
+
+
 def _payslip_query(db: Session, status: RunStatus, start: date, end: date, department_id: int | None, *columns):
     key = PayrollRun.year * 100 + PayrollRun.month  # 2026-10 becomes 202610, so months compare as numbers
     query = (
         db.query(*columns)
         .select_from(Payslip)
         .join(PayrollRun, Payslip.run_id == PayrollRun.id)
+        .outerjoin(PayslipExtra, PayslipExtra.payslip_id == Payslip.id)
         .filter(
             PayrollRun.status == status,
             key >= start.year * 100 + start.month,
@@ -195,7 +201,7 @@ def _money(value) -> float:
 def payroll_summary(db: Session, start: date, end: date, department_id: int | None = None) -> dict:
     gross, net, tax, payslips, runs = _payslip_query(
         db, RunStatus.finalized, start, end, department_id,
-        func.sum(Payslip.prorated_gross), func.sum(Payslip.net_pay), func.sum(Payslip.tax),
+        func.sum(PAID_GROSS), func.sum(Payslip.net_pay), func.sum(Payslip.tax),
         func.count(Payslip.id), func.count(distinct(Payslip.run_id)),
     ).one()
     drafts = _payslip_query(
@@ -206,7 +212,7 @@ def payroll_summary(db: Session, start: date, end: date, department_id: int | No
         _payslip_query(
             db, RunStatus.finalized, start, end, department_id,
             PayrollRun.year, PayrollRun.month,
-            func.sum(Payslip.prorated_gross), func.sum(Payslip.net_pay), func.count(Payslip.id),
+            func.sum(PAID_GROSS), func.sum(Payslip.net_pay), func.count(Payslip.id),
         )
         .group_by(PayrollRun.year, PayrollRun.month)
         .order_by(PayrollRun.year, PayrollRun.month)
@@ -216,7 +222,7 @@ def payroll_summary(db: Session, start: date, end: date, department_id: int | No
         _payslip_query(
             db, RunStatus.finalized, start, end, department_id,
             Payslip.department_id, func.max(Payslip.department_name),
-            func.sum(Payslip.prorated_gross), func.sum(Payslip.net_pay),
+            func.sum(PAID_GROSS), func.sum(Payslip.net_pay),
         )
         .group_by(Payslip.department_id)
         .order_by(func.lower(func.max(Payslip.department_name)))

@@ -20,12 +20,12 @@ comes from what people do in the app.
 **Done (backend, every module has automated tests):**
 login and roles, organization setup (settings, departments, designations, leave types, holidays),
 employees with automatic logins, CSV import and export, attendance with corrections, leave with approval, payroll with
-tax slab and payslip PDFs (Admin finalizes and locks), audit log, notifications, announcements,
+tax tables, late penalty, bonuses, deductions, loans and payslip PDFs (Admin finalizes and locks), audit log, notifications, announcements,
 Admin / HR / Employee dashboards, and the AI assistant (chat with tools, smart leave,
 dashboard summary, policy questions).
 
-**Not done yet:** camera attendance, absence warnings, late-penalty rule, attrition risk score, phone app (PWA),
-email notifications, tax settings, loans and bonuses, employee documents and Urdu.
+**Not done yet:** camera attendance, absence warnings, attrition risk score, phone app (PWA), email notifications,
+employee documents and Urdu.
 
 **Security hardening is done in the app:** protected first-run setup, sign-in rate limiting, a strong password policy, strict production settings, sessions that end after a password change or reset, two-step login for the Admin, security headers, a CORS allow-list, hidden API docs in production, and employee names kept from the AI provider by default. Before real employee data goes online, work through [Before you go online](#before-you-go-online).
 
@@ -115,6 +115,19 @@ python -m app.reset_admin_password admin@example.com
 ```
 
 It prints a temporary password once. Two-step login stays on, and everyone signed in with the old password is signed out.
+
+## Pay rules, bonuses and loans
+
+- **Late penalty** (Admin, Company Settings): off by default. When it is on, every 3 late arrivals in a month cost half a day of
+  pay. Both numbers can be changed. A late half day is not counted again.
+- **Income tax** (Admin, Company Settings): the app starts with the tax table from the project brief, which is **not** the current
+  official one. Add a table with its first month, and each payroll month uses the newest table that has started. Check the rates
+  with the FBR or an accountant before paying real people.
+- **Bonuses and one-time deductions** (HR, Payroll Drafts): they count in one payroll month. A bonus is taxed in that month.
+- **Loans** (HR, Payroll Drafts): payroll takes one installment a month. The balance goes down only when the Admin finalizes.
+- Deductions and loans never take more than the pay, so an installment can use up the whole salary. Choose it with care.
+- When a rule, bonus, deduction or loan changes after a draft was calculated, the draft is marked as out of date and cannot be
+  finalized until HR recalculates it. Finalized payslips never change.
 
 ## Import and export CSV files
 

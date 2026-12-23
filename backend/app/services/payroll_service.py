@@ -13,10 +13,13 @@ from app.models.company import Company
 from app.models.employee import Employee, EmployeeStatus
 from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.leave_config import LeaveType
+from app.models.pay_extras import ItemKind, PayslipExtra, PayslipItem
 from app.models.payroll import PayrollRun, Payslip, RunStatus
 from app.models.user import Role, User
 from app.services import attendance_service as attendance
 from app.services import calendar_service, employee_service, settings_service
+from app.services import pay_extras_service as extras
+from app.services import pay_settings_service as pay_settings
 from app.services.payslip_pdf import build_payslip_pdf
 from app.services import audit_service as audit
 from app.services import notification_service as notifications
@@ -42,7 +45,10 @@ EMPTY_TOTALS = {
     "gross_salary": 0.0,
     "prorated_gross": 0.0,
     "attendance_deduction": 0.0,
+    "bonus": 0.0,
     "tax": 0.0,
+    "other_deductions": 0.0,
+    "loan_repayment": 0.0,
     "net_pay": 0.0,
 }
 
@@ -81,10 +87,10 @@ def _unpaid_leave_dates(db: Session, employee_id: int, start: date, end: date) -
 
 
 def _count_deductions(db: Session, employee: Employee, start: date, end: date, cfg, holidays: set[date]):
-    """Absent, half and unpaid-leave days inside start..end, read the same way the attendance calendar reads them."""
+    """Absent, half and unpaid-leave days and late arrivals inside start..end, read the way the attendance calendar reads them."""
     weekend = cfg.weekend_days or []
     unpaid_dates = _unpaid_leave_dates(db, employee.id, start, end)
-    absent = half = unpaid = 0
+    absent = half = unpaid = late = 0
     for entry in attendance.entries_for_range(db, employee, start, end, cfg):
         day = entry["date"]
         if not calendar_service.is_working_day(day, weekend, holidays):
@@ -96,7 +102,9 @@ def _count_deductions(db: Session, employee: Employee, start: date, end: date, c
             half += 1
         elif status == DayStatus.on_leave and day in unpaid_dates:
             unpaid += 1
-    return absent, half, unpaid
+        if entry["is_late"] and status != DayStatus.half_day:
+            late += 1  # a half day already costs half a day
+    return absent, half, unpaid, late
 
 
 def _populate(db: Session, run: PayrollRun, cfg) -> None:
@@ -109,6 +117,8 @@ def _populate(db: Session, run: PayrollRun, cfg) -> None:
         raise Invalid("This month has no working days")
 
     db.flush()  # gives a new run its id
+    for part in (PayslipItem, PayslipExtra):  # these point at the payslips, so they go first
+        db.query(part).filter(part.run_id == run.id).delete(synchronize_session=False)
     db.query(Payslip).filter(Payslip.run_id == run.id).delete(synchronize_session=False)
 
     employees = (
@@ -120,6 +130,11 @@ def _populate(db: Session, run: PayrollRun, cfg) -> None:
         .all()
     )
 
+    late_rule = pay_settings.late_rule(db)
+    tax_table = pay_settings.table_for(db, month_start)
+    slabs = pay_settings.slabs_of(tax_table)
+    due = extras.due(db, run)
+
     created = 0
     for emp in employees:
         start = max(month_start, emp.join_date)
@@ -128,12 +143,37 @@ def _populate(db: Session, run: PayrollRun, cfg) -> None:
         if payable_days == 0:
             continue  # employed only on weekends or holidays this month
 
-        absent, half, unpaid = _count_deductions(db, emp, start, end, cfg, holidays)
+        absent, half, unpaid, late = _count_deductions(db, emp, start, end, cfg, holidays)
         deduction_days = Decimal(absent + unpaid) + Decimal("0.5") * half
+        penalty = Decimal(0)
+        if late_rule.late_penalty_enabled:
+            penalty = rules.late_penalty_days(late, late_rule.lates_per_penalty, late_rule.penalty_days)
+            penalty = min(penalty, payable_days - deduction_days)  # never more days than the person was employed
+            deduction_days += penalty
         parts = rules.salary_components(emp.basic_salary)
-        pay = rules.calculate_pay(parts["gross"], working_days, payable_days, deduction_days)
+        bonus = sum((i["full_amount"] for i in due[emp.id] if i["kind"] == ItemKind.bonus), Decimal(0))
+        pay = rules.calculate_pay(parts["gross"], working_days, payable_days, deduction_days, slabs, bonus)
+
+        # Deductions first, then loans. Each takes at most what is left of the pay.
+        left, taken, items = pay["net_pay"], {ItemKind.deduction: Decimal(0), ItemKind.loan: Decimal(0)}, []
+        for item in due[emp.id]:
+            amount = item["full_amount"]
+            if item["kind"] != ItemKind.bonus:
+                amount = min(amount, left)
+                left -= amount
+                taken[item["kind"]] += amount
+            items.append(PayslipItem(
+                run_id=run.id, kind=item["kind"], title=item["title"], amount=float(amount), full_amount=float(item["full_amount"]),
+                adjustment_id=item["adjustment_id"], loan_id=item["loan_id"],
+            ))
 
         db.add(Payslip(
+            items=items,
+            extra=PayslipExtra(
+                run_id=run.id, late_count=late, late_penalty_days=float(penalty), bonus=float(bonus),
+                other_deductions=float(taken[ItemKind.deduction]), loan_repayment=float(taken[ItemKind.loan]),
+                tax_table_id=tax_table.id if tax_table else None,
+            ),
             run_id=run.id,
             employee_id=emp.id,
             employee_code=emp.employee_code,
@@ -155,7 +195,7 @@ def _populate(db: Session, run: PayrollRun, cfg) -> None:
             prorated_gross=float(pay["prorated_gross"]),
             attendance_deduction=float(pay["attendance_deduction"]),
             tax=float(pay["tax"]),
-            net_pay=float(pay["net_pay"]),
+            net_pay=float(left),
         ))
         created += 1
 
@@ -181,19 +221,26 @@ def _totals(db: Session, run_ids: list[int]) -> dict[int, dict]:
             func.sum(Payslip.attendance_deduction),
             func.sum(Payslip.tax),
             func.sum(Payslip.net_pay),
+            func.sum(PayslipExtra.bonus),
+            func.sum(PayslipExtra.other_deductions),
+            func.sum(PayslipExtra.loan_repayment),
         )
+        .outerjoin(PayslipExtra, PayslipExtra.payslip_id == Payslip.id)
         .filter(Payslip.run_id.in_(run_ids))
         .group_by(Payslip.run_id)
         .all()
     )
     result = {}
-    for run_id, count, gross, prorated, deduction, tax, net in rows:
+    for run_id, count, gross, prorated, deduction, tax, net, bonus, other, loans in rows:
         result[run_id] = {
             "employees": int(count),
             "gross_salary": round(float(gross or 0), 2),
             "prorated_gross": round(float(prorated or 0), 2),
             "attendance_deduction": round(float(deduction or 0), 2),
+            "bonus": round(float(bonus or 0), 2),
             "tax": round(float(tax or 0), 2),
+            "other_deductions": round(float(other or 0), 2),
+            "loan_repayment": round(float(loans or 0), 2),
             "net_pay": round(float(net or 0), 2),
         }
     return result
@@ -219,12 +266,27 @@ def _run_dict(run: PayrollRun, totals: dict) -> dict:
     }
 
 
+def _needs_recalculation(db: Session, run: PayrollRun) -> bool:
+    """Did a pay rule, bonus, deduction or loan change after this draft was calculated? Finalizing would then pay old numbers."""
+    if run.status != RunStatus.draft:
+        return False
+    calculated = attendance.as_utc(run.calculated_at)
+    table = pay_settings.table_for(db, date(run.year, run.month, 1))
+    used = db.query(PayslipExtra.tax_table_id).filter(PayslipExtra.run_id == run.id).first()
+    if (used[0] if used else None) != (table.id if table else None):
+        return True
+    changed = [row.updated_at for row in (table, pay_settings.late_rule(db)) if row is not None and row.updated_at]
+    return any(attendance.as_utc(moment) > calculated for moment in changed) or extras.changed_since(db, run)
+
+
 def run_out(db: Session, run: PayrollRun) -> dict:
-    return _run_dict(run, _totals(db, [run.id]).get(run.id, EMPTY_TOTALS))
+    out = _run_dict(run, _totals(db, [run.id]).get(run.id, EMPTY_TOTALS))
+    return {**out, "needs_recalculation": _needs_recalculation(db, run)}
 
 
 def payslip_out(slip: Payslip) -> dict:
     run = slip.run
+    extra = slip.extra or PayslipExtra(late_count=0, late_penalty_days=0, bonus=0, other_deductions=0, loan_repayment=0)
     return {
         "id": slip.id,
         "run_id": run.id,
@@ -244,12 +306,18 @@ def payslip_out(slip: Payslip) -> dict:
         "absent_days": slip.absent_days,
         "unpaid_days": slip.unpaid_days,
         "half_days": slip.half_days,
+        "late_count": extra.late_count,
+        "late_penalty_days": extra.late_penalty_days,
         "deduction_days": slip.deduction_days,
         "per_day_rate": slip.per_day_rate,
         "prorated_gross": slip.prorated_gross,
         "attendance_deduction": slip.attendance_deduction,
+        "bonus": extra.bonus,
         "tax": slip.tax,
+        "other_deductions": extra.other_deductions,
+        "loan_repayment": extra.loan_repayment,
         "net_pay": slip.net_pay,
+        "items": [{"kind": i.kind, "title": i.title, "amount": i.amount, "full_amount": i.full_amount} for i in slip.items],
     }
 
 
@@ -355,8 +423,8 @@ def list_run_payslips(
 
 EXPORT_COLUMNS = [
     "employee_code", "full_name", "department", "designation", "basic", "hra", "medical", "gross_salary", "working_days",
-    "payable_days", "absent_days", "unpaid_days", "half_days", "deduction_days", "prorated_gross", "attendance_deduction",
-    "tax", "net_pay",
+    "payable_days", "absent_days", "unpaid_days", "half_days", "late_count", "late_penalty_days", "deduction_days",
+    "prorated_gross", "attendance_deduction", "bonus", "tax", "other_deductions", "loan_repayment", "net_pay",
 ]
 
 
@@ -410,6 +478,8 @@ def finalize_run(db: Session, admin: User, run_id: int) -> PayrollRun:
     run = _get_run(db, run_id)
     if run.status == RunStatus.finalized:
         raise Conflict("This payroll run is already finalized")
+    if _needs_recalculation(db, run):
+        raise Conflict("Pay rules, bonuses, deductions or loans changed after this draft was calculated. Ask HR to recalculate it first.")
     run.status = RunStatus.finalized
     run.finalized_by_id = admin.id
     run.finalized_at = datetime.now(timezone.utc)
@@ -494,7 +564,7 @@ def payslip_pdf(db: Session, user: User, payslip_id: int) -> tuple[bytes, str]:
 
 # ---------- salary structure ----------
 
-def _structure_out(employee: Employee) -> dict:
+def _structure_out(db: Session, employee: Employee) -> dict:
     parts = rules.salary_components(employee.basic_salary)
     return {
         "employee": {
@@ -507,12 +577,12 @@ def _structure_out(employee: Employee) -> dict:
         "medical": float(parts["medical"]),
         "gross_salary": float(parts["gross"]),
         "annual_gross": float(parts["gross"] * 12),
-        "estimated_monthly_tax": float(rules.monthly_tax(parts["gross"])),
+        "estimated_monthly_tax": float(rules.monthly_tax(parts["gross"], pay_settings.current_slabs(db))),
     }
 
 
 def salary_structure(db: Session, employee_id: int) -> dict:
-    return _structure_out(employee_service.get_employee(db, employee_id))
+    return _structure_out(db, employee_service.get_employee(db, employee_id))
 
 
 def update_salary_structure(db: Session, employee_id: int, basic_salary: float) -> dict:
@@ -529,4 +599,4 @@ def update_salary_structure(db: Session, employee_id: int, basic_salary: float) 
     )
     db.commit()
     db.refresh(employee)
-    return _structure_out(employee)
+    return _structure_out(db, employee)

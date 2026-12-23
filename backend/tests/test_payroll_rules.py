@@ -112,7 +112,7 @@ def fake_slip(status=RunStatus.finalized):
         department_name="Engineering", designation_name="Developer",
         basic=50000.0, hra=20000.0, medical=5000.0, gross_salary=75000.0,
         working_days=20, payable_days=20, absent_days=2, unpaid_days=1, half_days=2, deduction_days=4.0,
-        per_day_rate=3750.0, prorated_gross=75000.0, attendance_deduction=15000.0, tax=1250.0, net_pay=58750.0,
+        per_day_rate=3750.0, prorated_gross=75000.0, attendance_deduction=15000.0, tax=1250.0, net_pay=58750.0, extra=None, items=[],
     )
 
 

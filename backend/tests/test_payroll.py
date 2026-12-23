@@ -155,7 +155,7 @@ def test_perfect_attendance_pays_the_gross_minus_tax(client, hr, make_employee, 
     assert run["finalized_by"] is None
     assert run["totals"] == {
         "employees": 1, "gross_salary": 75000, "prorated_gross": 75000,
-        "attendance_deduction": 0, "tax": 1250, "net_pay": 73750,
+        "attendance_deduction": 0, "bonus": 0, "tax": 1250, "other_deductions": 0, "loan_repayment": 0, "net_pay": 73750,
     }
 
     slip = slips(client, hr, run["id"])["Ali Khan"]

@@ -6,6 +6,7 @@ import { Card, DashboardSkeleton, Empty, LoadError, PageHeader, Select } from ".
 import { Modal, Pager } from "../../components/forms.jsx";
 import { Button } from "../../components/ui.jsx";
 import { formatMonth } from "../../lib/format.js";
+import { LoanProgress } from "./ExtrasTabs.jsx";
 import { DownloadButton, PayslipBreakdown, PayslipTable, payslipTitle, money } from "./shared.jsx";
 
 export default function PayslipsPage() {
@@ -49,6 +50,7 @@ function MyPayslips() {
   const [offset, setOffset] = useState(0);
   const [chosen, setChosen] = useState(null);
   const { data, error, reload } = useApi(`/payroll/payslips/me?limit=${LIMIT}&offset=${offset}`);
+  const loans = useApi("/payroll/loans/me");
   if (error) return <LoadError error={error} onRetry={reload} />;
   if (!data) return <DashboardSkeleton />;
   const slip = data.items.find((s) => s.id === chosen) ?? data.items[0];
@@ -81,6 +83,11 @@ function MyPayslips() {
             </Card>
           )}
         </div>
+      )}
+      {loans.data?.items.length > 0 && (
+        <Card title="My loans" subtitle="One installment is taken from each month's pay.">
+          <ul className="space-y-space-lg">{loans.data.items.map((l) => <li key={l.id}><LoanProgress loan={l} /></li>)}</ul>
+        </Card>
       )}
     </div>
   );

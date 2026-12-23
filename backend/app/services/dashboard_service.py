@@ -140,7 +140,7 @@ def _last_payslip(db: Session, employee_id: int) -> dict | None:
         "id": slip.id,
         "period": f"{slip.run.year}-{slip.run.month:02d}",
         "net_pay": slip.net_pay,
-        "gross_pay": slip.prorated_gross,
+        "gross_pay": slip.prorated_gross + (slip.extra.bonus if slip.extra else 0),
     }
 
 

@@ -120,12 +120,14 @@ export function ReviewDialog({ title, subtitle, icon, path, canDecide, onDone, o
 
 // Label and value pairs inside a dialog
 export function Facts({ rows }) {
+  // An amount ("PKR 330,000.00", written with a fixed space) stays on one line, and its label wraps instead
+  const amount = (value) => typeof value === "string" && value.includes("\u00a0");
   return (
     <dl className="divide-y divide-surface-container rounded-lg bg-surface-container-low px-space-md">
-      {rows.filter(Boolean).map(([label, value]) => (
-        <div key={label} className="flex justify-between gap-space-md py-2.5">
-          <dt className="shrink-0 text-body-md text-on-surface-variant">{label}</dt>
-          <dd className="tabular min-w-0 text-right text-title-sm text-on-surface [overflow-wrap:anywhere]">{value}</dd>
+      {rows.filter(Boolean).map(([label, value], i) => (
+        <div key={typeof label === "string" ? label : i} className="flex justify-between gap-space-md py-2.5">
+          <dt className={`text-body-md text-on-surface-variant ${amount(value) ? "min-w-0 [overflow-wrap:anywhere]" : "shrink-0"}`}>{label}</dt>
+          <dd className={`tabular text-right text-title-sm text-on-surface ${amount(value) ? "shrink-0 whitespace-nowrap" : "min-w-0 [overflow-wrap:anywhere]"}`}>{value}</dd>
         </div>
       ))}
     </dl>

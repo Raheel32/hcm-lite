@@ -5,11 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.core import clock
-from app.core import payroll_rules as rules
 from app.models.company import Company
 from app.models.leave_config import LeaveType
 from app.models.user import Role, User
-from app.services import ai_privacy, settings_service
+from app.services import ai_privacy, pay_settings_service, settings_service
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 ROLE_NAMES = {
@@ -39,9 +38,9 @@ def _today_text() -> str:
     return f"{WEEKDAYS[today.weekday()]} {today.isoformat()}"
 
 
-def _tax_lines() -> str:
+def _tax_lines(slabs) -> str:
     lines = []
-    for lower, upper, base, rate in rules.TAX_SLABS:
+    for lower, upper, base, rate in slabs:
         percent = format((rate * 100).normalize(), "f")
         if upper is None:
             lines.append(f"above {lower:,.0f}: {base:,.0f} + {percent}% of the part above {lower:,.0f}")
@@ -50,6 +49,13 @@ def _tax_lines() -> str:
         else:
             lines.append(f"{lower:,.0f} to {upper:,.0f}: {base:,.0f} + {percent}% of the part above {lower:,.0f}")
     return "; ".join(lines)
+
+
+def _late_line(db: Session) -> str:
+    rule = pay_settings_service.late_rule(db)
+    if not rule.late_penalty_enabled:
+        return "Late arrivals are recorded but do not reduce the pay."
+    return f"Every {rule.lates_per_penalty} late arrivals in a month cost {rule.penalty_days:g} day of pay. A late half day is not counted again."
 
 
 def policy_text(db: Session) -> str:
@@ -81,8 +87,10 @@ LEAVE
 PAYROLL
 - Gross salary = 1.5 x basic salary (basic + 40% house rent allowance + 10% medical allowance).
 - Per-day pay = gross / working days of the month. Deductions = per-day pay x (absent days + unpaid leave days + 0.5 x half days).
+- {_late_line(db)}
 - People who join or leave during the month are paid only for the working days they were employed.
-- Income tax: monthly gross x 12 is the annual income. Annual tax by slab: {_tax_lines()}. Monthly tax = annual tax / 12.
+- Income tax: monthly gross x 12 is the annual income. Annual tax by slab: {_tax_lines(pay_settings_service.current_slabs(db))}. Monthly tax = annual tax / 12.
+- A bonus is taxed in the month it is paid. One-time deductions and loan installments are taken from the net pay, which never goes below zero.
 - HR prepares the monthly payroll draft. Only Admin can finalize it, and a finalized payroll is locked. Employees can download their own payslips once the payroll is finalized.
 ACCESS
 - Admin manages the company setup, all logins and the audit log, and finalizes payroll. HR registers employees, approves leave and attendance corrections, and prepares payroll. Employees see only their own data."""

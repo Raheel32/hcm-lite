@@ -5,6 +5,7 @@ import { Card, DashboardSkeleton, LoadError, PageHeader } from "../../components
 import { CheckField } from "../../components/forms.jsx";
 import { Alert, Button, Field } from "../../components/ui.jsx";
 import { timeAgo } from "../../lib/format.js";
+import { LatePenaltyCard, TaxCard } from "./PayRules.jsx";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -17,6 +18,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-space-lg">
       <SettingsForm key={data.updated_at ?? "new"} saved={data} notice={notice} setNotice={setNotice} onSaved={() => { setNotice("Settings saved."); reload(); }} />
+      <LatePenaltyCard />
+      <TaxCard />
       <AiPrivacy />
     </div>
   );
